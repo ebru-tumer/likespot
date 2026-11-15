@@ -33,6 +33,17 @@ function songItem(t) {
   return { label: title, sub: artist, value: title, search: normalize(`${title} ${artist}`) };
 }
 
+// Yazılan metin bir sanatçı/grup adıysa (ör. "duman"), onun en çok dinlenen şarkılarının tamamı gelir.
+async function artistTopTracks(q) {
+  const query = normalize(q);
+  if (query.length < 2) return [];
+  const found = await jsonp(`https://api.deezer.com/search/artist?q=${encodeURIComponent(q)}&limit=5`);
+  const artist = (found.data || []).find(a => (a.nb_fan || 0) >= MIN_ARTIST_FANS && normalize(a.name).startsWith(query));
+  if (!artist) return [];
+  const top = await jsonp(`https://api.deezer.com/artist/${artist.id}/top?limit=100`);
+  return (top.data || []).map(t => ({ ...t, artist: t.artist || artist }));
+}
+
 // question: 'title' -> şarkılar, 'artist' -> sanatçılar.
 export async function searchCatalog(question, text) {
   const q = text.trim();
@@ -47,10 +58,11 @@ export async function searchCatalog(question, text) {
       .map(a => ({ label: a.name, sub: '', value: a.name, search: normalize(a.name) }));
   } else {
     // Genel arama sanatçı adını da kapsar: "50 cent" yazınca 50 Cent'in şarkıları gelir.
-    const general = await jsonp(`https://api.deezer.com/search?q=${enc}&limit=25`);
-    items = (general.data || [])
-      .filter(t => (t.rank || 0) >= MIN_TRACK_RANK)
-      .map(songItem);
+    const [general, byArtist] = await Promise.all([
+      jsonp(`https://api.deezer.com/search?q=${enc}&limit=25`),
+      artistTopTracks(q).catch(() => []),
+    ]);
+    items = [...(general.data || []).filter(t => (t.rank || 0) >= MIN_TRACK_RANK), ...byArtist].map(songItem);
   }
   cache.set(key, items);
   return items;

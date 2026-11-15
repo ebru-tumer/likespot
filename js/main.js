@@ -1171,6 +1171,7 @@ function renderSuggestions() {
       submitGuess(s.value);
     };
     ul.appendChild(li);
+    if (i === state.active) li.scrollIntoView({ block: 'nearest' });
   });
   ul.hidden = !state.suggestions.length;
 }
@@ -1199,7 +1200,7 @@ function onInput() {
       }
     }
     if (id !== suggestId) return;
-    state.suggestions = rankItems([...catalog, ...local], text);
+    state.suggestions = rankItems([...catalog, ...local], text, 60);
     state.active = state.suggestions.length ? 0 : -1;
     renderSuggestions();
   }, 250);
