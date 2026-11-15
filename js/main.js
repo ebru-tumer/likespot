@@ -441,6 +441,13 @@ function renderOstToggle() {
     $(id).querySelector('span').textContent = active ? '← Kendi şarkılarım' : label;
     $(id).onclick = () => switchProvider(active && back ? back : mode);
   }
+  // Hesapsız modlardayken, bağlı olmayan hesaplar için giriş düğmeleri.
+  const guest = state.provider === 'ost' || state.provider === 'charts' || state.provider === 'demo';
+  for (const [p, id] of [['spotify', 'btn-login-spotify'], ['youtube', 'btn-login-youtube']]) {
+    $(id).hidden = !guest || hasLibrary(p);
+    $(id).onclick = () => switchProvider(p);
+  }
+  $('login-group').hidden = $('btn-login-spotify').hidden && $('btn-login-youtube').hidden;
 }
 
 // Hesap gerekmez: seçili oyunların soundtrack'lerinden soru gelir. İlk girişte soru "Oyun" olur.
