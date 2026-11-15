@@ -1026,6 +1026,9 @@ function renderReveal() {
   $('btn-next').textContent = !r.won ? 'Sonraki ⏎'
     : nextKey === keys[0] ? `Baştan: ${DIFFICULTIES[nextKey].label} ⏎`
     : `Sonraki: ${DIFFICULTIES[nextKey].label} ⏎`;
+  // Bildiyse iki seçenek: sonraki zorluğa geç (Enter) ya da aynı zorlukta yeni şarkı.
+  $('btn-same').hidden = !r.won;
+  $('btn-same').textContent = `Aynı zorlukta: ${DIFFICULTIES[settings.difficulty].label}`;
   $('btn-next').focus();
 }
 
@@ -1253,6 +1256,7 @@ function bindGame() {
   };
   $('btn-skip-choice').onclick = skip;
   $('btn-next').onclick = nextSong;
+  $('btn-same').onclick = () => newRound();
   $('btn-listen').onclick = () => playClip(15);
 
   $('answer-type').onsubmit = e => {
