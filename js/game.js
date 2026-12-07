@@ -126,10 +126,25 @@ export function rankItems(items, text, limit = 8) {
     .map(x => x.item);
 }
 
-// Son çalınanları tekrar etmeden rastgele şarkı seçer.
+// Çalınanların geçmişi tarayıcıda saklanır; sayfa yenilense de aynı şarkılar baştan dönmez.
+const KEY_HISTORY = 'ls.history';
+const HISTORY_MAX = 3000;
+// Bir zorluk diliminde en az bu kadar şarkı olsun; küçük listelerde dilimler birbirine taşar.
+const MIN_TIER = 40;
+
+function loadHistory() {
+  try {
+    const list = JSON.parse(localStorage.getItem(KEY_HISTORY));
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+// Havuzdaki her şarkı bir kez çalmadan tekrar etmeden rastgele şarkı seçer.
 export class Picker {
   constructor() {
-    this.recent = [];
+    this.recent = loadHistory(); // eskiden yeniye
     this.bad = new Set();
   }
 
@@ -148,8 +163,10 @@ export class Picker {
     const known = pool.filter(t => t.pop != null).length;
     if (known < pool.length * 0.5) return pool;
     const sorted = [...pool].sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0));
-    const size = sorted.length / 5;
-    return sorted.slice(Math.floor(tier * size), Math.floor((tier + 1) * size));
+    // Dilim, sıralamadaki beşte birlik yerinin etrafında; en az MIN_TIER şarkı içerir.
+    const size = Math.min(sorted.length, Math.max(Math.ceil(sorted.length / 5), MIN_TIER));
+    const start = Math.round((sorted.length - size) * tier / 4);
+    return sorted.slice(start, start + size);
   }
 
   // byGroup: popülerlik her grubun (ör. her oyunun) kendi içinde sıralanır; böylece Kolay'da
@@ -173,12 +190,15 @@ export class Picker {
     const all = this.pool(tracks, era, lang);
     const pool = byGroup && tier != null ? Picker.groupedTierSlice(all, tier) : Picker.tierSlice(all, tier);
     if (!pool.length) return null;
-    const memory = Math.min(200, Math.floor(pool.length * 0.6));
-    const fresh = pool.filter(t => !this.recent.includes(t.id));
-    const list = fresh.length ? fresh : pool;
+    const seen = new Map(this.recent.map((id, i) => [id, i]));
+    let list = pool.filter(t => !seen.has(t.id));
+    // Hepsi çaldıysa en uzun süredir çalmayan yarıdan seçilir.
+    if (!list.length) {
+      list = [...pool].sort((a, b) => seen.get(a.id) - seen.get(b.id)).slice(0, Math.ceil(pool.length / 2));
+    }
     const track = list[Math.floor(Math.random() * list.length)];
-    this.recent.push(track.id);
-    while (this.recent.length > memory) this.recent.shift();
+    this.recent = [...this.recent.filter(id => id !== track.id), track.id].slice(-HISTORY_MAX);
+    try { localStorage.setItem(KEY_HISTORY, JSON.stringify(this.recent)); } catch { /* yer yoksa sadece bu oturumda */ }
     return track;
   }
 
