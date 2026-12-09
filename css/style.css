@@ -87,7 +87,8 @@ svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; s
 /* Geniş ekranlarda yan paneller ortadaki oyuna yapışık kalmasın, kenarlara doğru açılsın.
    Oyun alanı ve panellerin boyutu aynı kalır; sadece aradaki boşluk ekranla birlikte büyür. */
 @media (min-width: 1500px) {
-  .layout:not(:has(#side-left[hidden])) { padding-inline: clamp(24px, 5vw, 200px); }
+  /* Üst sınır: çok geniş ekranlarda paneller sonsuza kadar uzaklaşmasın, düzen ortada kalsın. */
+  .layout:not(:has(#side-left[hidden])) { padding-inline: clamp(24px, 5vw, 200px); max-width: 1600px; margin-inline: auto; }
   .side-left { justify-self: start; }
   .side-right { justify-self: end; }
 }
