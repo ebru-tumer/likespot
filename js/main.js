@@ -4,7 +4,7 @@ import {
   fetchSpotifyPlaylists, fetchSpotifyPlaylistTracks,
 } from './library.js';
 import * as yt from './youtube.js';
-import { parseLink, fetchLink } from './links.js';
+import { parseLink, fetchLink, tracksFromCsv, saveCsvLibrary } from './links.js';
 import { PreviewPlayer, SpotifyPlayer, normalize } from './players.js';
 import {
   DIFFICULTIES, Picker, isCorrect, points, makeChoices, buildIndex, suggest, rankItems, loadStats, saveStats,
@@ -166,7 +166,38 @@ async function playLink(text) {
   const lib = await loadPlaylist(link);
   localStorage.setItem(KEY_PROVIDER, 'playlist');
   localStorage.setItem('ls.playlistLink', text.trim());
+  localStorage.removeItem('ls.playlistCsv');
   startGame(lib.tracks, 'playlist');
+}
+
+// Exportify gibi bir araçtan indirilen CSV dosyasıyla oynar (özel listeler ve beğenilenler de olur).
+// Dosya sadece tarayıcıda okunur, hiçbir yere gönderilmez.
+async function playCsv(file) {
+  const tracks = tracksFromCsv(await file.text());
+  saveCsvLibrary(tracks);
+  localStorage.setItem(KEY_PROVIDER, 'playlist');
+  localStorage.removeItem('ls.playlistLink');
+  localStorage.removeItem('ls.playlistId');
+  localStorage.setItem('ls.playlistCsv', file.name);
+  stopAudio();
+  startGame(tracks, 'playlist');
+}
+
+function bindCsv() {
+  const input = $('csv-file');
+  for (const b of document.querySelectorAll('[data-csv]')) b.onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files[0];
+    input.value = ''; // aynı dosya tekrar seçilebilsin
+    if (!file) return;
+    const inGame = !$('screen-game').hidden;
+    $(inGame ? 'game-error' : 'setup-error').hidden = true;
+    try {
+      await playCsv(file);
+    } catch (err) {
+      showError(inGame ? 'game-error' : 'setup-error', err);
+    }
+  };
 }
 
 async function loadPlaylist(link) {
@@ -1466,6 +1497,11 @@ function bindGame() {
 
   $('btn-refresh').onclick = async () => {
     try {
+      if (state.provider === 'playlist' && localStorage.getItem('ls.playlistCsv')) {
+        // CSV dosyası tarayıcıda yenilenemez; güncel dosyayı tekrar seçtir.
+        $('csv-file').click();
+        return;
+      }
       if (state.provider === 'playlist') {
         const lib = await loadPlaylist(parseLink(localStorage.getItem('ls.playlistLink') || localStorage.getItem('ls.playlistId')));
         startGame(lib.tracks, 'playlist');
@@ -1507,6 +1543,7 @@ function bindGame() {
     if (p === 'playlist') {
       localStorage.removeItem('ls.playlistId');
       localStorage.removeItem('ls.playlistLink');
+      localStorage.removeItem('ls.playlistCsv');
     }
     if (p !== 'demo') {
       clearLibrary(p);
@@ -1524,6 +1561,7 @@ async function main() {
   board.init(() => state.provider);
   initSetup();
   bindGame();
+  bindCsv();
   try {
     if (await auth.handleRedirect()) localStorage.setItem(KEY_PROVIDER, 'spotify');
     const provider = localStorage.getItem(KEY_PROVIDER) || (auth.isLoggedIn() ? 'spotify' : '');

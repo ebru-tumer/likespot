@@ -54,3 +54,87 @@ export async function fetchLink(link, onProgress) {
   lib.playlistId = link.id;
   return lib;
 }
+
+// ---------- CSV ile liste yükleme (Exportify gibi araçların indirdiği dosya) ----------
+
+// Tırnaklı alanları, çift tırnağı ve alan içi satır sonlarını anlayan küçük CSV okuyucu.
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.some(x => x !== '')) rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some(x => x !== '')) rows.push(row);
+  return rows;
+}
+
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const COLS = {
+  name: ['trackname', 'name', 'title', 'tracktitle', 'songname', 'song'],
+  artists: ['artistnames', 'artistname', 'artists', 'artist', 'artistsname'],
+  album: ['albumname', 'album'],
+  date: ['releasedate', 'albumreleasedate', 'year'],
+  duration: ['durationms', 'duration', 'tracklengthms'],
+  uri: ['trackuri', 'spotifyuri', 'uri', 'trackurl', 'spotifyurl'],
+};
+const MAX_CSV_TRACKS = 20000;
+
+// CSV metninden oyunun şarkı biçimine çevirir. Tanınmayan dosyada anlaşılır bir hata verir.
+export function tracksFromCsv(text) {
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error('Bu dosyada şarkı bulunamadı.');
+  const header = rows[0].map(norm);
+  const col = {};
+  for (const [key, names] of Object.entries(COLS)) col[key] = header.findIndex(h => names.includes(h));
+  if (col.name < 0 || col.artists < 0) {
+    throw new Error('Bu dosyada şarkı adı ve sanatçı sütunları bulunamadı. Exportify ile indirdiğin CSV dosyasını yükle.');
+  }
+  const tracks = [];
+  const seen = new Set();
+  for (const r of rows.slice(1)) {
+    const name = (r[col.name] || '').trim();
+    const artists = (r[col.artists] || '').split(';').map(a => a.trim()).filter(Boolean);
+    if (!name || !artists.length) continue;
+    const key = `${name.toLowerCase()}|${artists[0].toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const id = (r[col.uri] || '').match(/track[:/]([A-Za-z0-9]{10,40})/)?.[1] || '';
+    const year = Number((r[col.date] || '').match(/\d{4}/)?.[0]) || null;
+    const raw = Number(r[col.duration]) || 0;
+    tracks.push({
+      id: `csv-${tracks.length}-${id || 'x'}`,
+      uri: '',
+      name,
+      artists,
+      artistIds: [],
+      album: col.album >= 0 ? (r[col.album] || '').trim() : '',
+      year,
+      image: '',
+      duration: raw > 0 && raw < 3600 ? raw * 1000 : raw, // saniye ya da milisaniye
+      url: id ? `https://open.spotify.com/track/${id}` : '',
+    });
+    if (tracks.length >= MAX_CSV_TRACKS) break;
+  }
+  if (!tracks.length) throw new Error('Bu dosyada çalınabilir şarkı bulunamadı.');
+  return tracks;
+}
+
+export function saveCsvLibrary(tracks) {
+  return saveLibrary('playlist', tracks);
+}
