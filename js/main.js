@@ -162,6 +162,7 @@ async function playLink(text) {
   if (!link) {
     throw new Error('Bu bir çalma listesi linkine benzemiyor. Bir Spotify çalma listesi linki (open.spotify.com/playlist/…) yapıştır.');
   }
+  if (link.type === 'youtube') throw new Error('Şimdilik sadece Spotify çalma listesi linkleri destekleniyor. YouTube Music linkleri henüz çalışmıyor.');
   const lib = await loadPlaylist(link);
   localStorage.setItem(KEY_PROVIDER, 'playlist');
   localStorage.setItem('ls.playlistLink', text.trim());

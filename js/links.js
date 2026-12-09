@@ -47,7 +47,7 @@ async function fetchSpotifyLink({ kind, id }) {
 
 // Linkteki listeyi yükler ve 'playlist' kütüphanesi olarak saklar.
 export async function fetchLink(link, onProgress) {
-  if (link.type === 'youtube') return yt.fetchPlaylist(link.id, onProgress);
+  if (link.type === 'youtube') throw new Error('Şimdilik sadece Spotify çalma listesi linkleri destekleniyor. YouTube Music linkleri henüz çalışmıyor.');
   const { tracks } = await fetchSpotifyLink(link);
   onProgress?.(tracks.length, tracks.length, tracks.length);
   const lib = saveLibrary('playlist', tracks);
