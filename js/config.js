@@ -8,4 +8,4 @@ export const GOOGLE_CLIENT_ID = '379546547092-f9r10gj16eln0spqpf5b9pmlmohdse08.a
 export const GOOGLE_API_KEY = '';
 // Liste linkleriyle oynamak için yardımcı sunucunun adresi (worker/ klasörü; Cloudflare Worker).
 // Spotify liste sayfalarını okur ve YouTube API anahtarını gizli tutar.
-export const PROXY_URL = '';
+export const PROXY_URL = 'https://likespot-proxy.ebrutumer0505.workers.dev';
