@@ -7,8 +7,29 @@
   <meta name="description" content="Spotify'da beğendiğin şarkılardan 0.1 saniyelik kliplerle tahmin oyunu.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%2317130f'/><circle cx='50' cy='50' r='20' fill='%23a855f7'/><path d='M44 40v20l16-10z' fill='%2317130f'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Yazı tipi dosyası sayfanın çizilmesini bekletmesin: önce yedek yazı tipi görünür, sonra değişir. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap"></noscript>
   <link rel="stylesheet" href="css/style.css">
+  <!-- Modüller aynı anda indirilsin (yoksa tarayıcı birini açıp içindekini görünce sıradakini ister). -->
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/board.js">
+  <link rel="modulepreload" href="js/catalog.js">
+  <link rel="modulepreload" href="js/charts.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/demo.js">
+  <link rel="modulepreload" href="js/game.js">
+  <link rel="modulepreload" href="js/language.js">
+  <link rel="modulepreload" href="js/library.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/ost.js">
+  <link rel="modulepreload" href="js/players.js">
+  <link rel="modulepreload" href="js/popularity.js">
+  <link rel="modulepreload" href="js/similar.js">
+  <link rel="modulepreload" href="js/sources.js">
+  <link rel="modulepreload" href="js/youtube.js">
   <script>
     // Tema: kayıtlı seçim, yoksa cihazın ayarı. Sayfa çizilmeden uygulanır ki parlama olmasın.
     try {
@@ -364,8 +385,9 @@
             .some(e => /\/js\/.+\.js/.test(e.name) && e.transferSize === 0 && e.decodedBodySize > 0);
           if (!cached) return;
         }
-        const files = ['./', 'index.html', 'css/style.css', 'auth', 'board', 'catalog', 'charts', 'config', 'demo', 'game',
-          'language', 'library', 'main', 'ost', 'players', 'popularity', 'sources', 'youtube'].map(f => f.includes('.') || f === './' ? f : `js/${f}.js`);
+        // Dosya listesi sayfadaki modulepreload satırlarından gelir; yeni modül eklenince unutulmaz.
+        const files = ['./', 'index.html', 'css/style.css',
+          ...[...document.querySelectorAll('link[rel="modulepreload"]')].map(l => l.getAttribute('href'))];
         await Promise.all(files.map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
         location.reload();
       } catch { /* sürüm kontrolü yapılamazsa sayfa olduğu gibi çalışır */ }

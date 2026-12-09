@@ -152,7 +152,8 @@ function initSetup() {
     show('setup');
     showError('setup-error', err);
   });
-  yt.loadGoogle().catch(() => {});
+  // Google giriş kütüphanesi ilk çizimle yarışmasın diye boş bir anda yüklenir (en geç 2 sn sonra).
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => yt.loadGoogle().catch(() => {}), { timeout: 2000 });
 }
 
 // Spotify ya da YouTube Music liste linkini çözüp o listeyle oyunu başlatır.

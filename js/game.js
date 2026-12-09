@@ -71,6 +71,9 @@ export function makeChoices(question, track, tracks, count = 4) {
 }
 
 // Yazarak cevaplarken gösterilecek öneriler.
+// localeCompare her karşılaştırmada dil verisini yeniden kurar; tek bir Collator çok daha hızlıdır.
+const TR_COLLATOR = new Intl.Collator('tr');
+
 export function buildIndex(question, tracks) {
   const map = new Map();
   for (const t of tracks) {
@@ -88,7 +91,7 @@ export function buildIndex(question, tracks) {
       }
     }
   }
-  return [...map.values()].sort((a, b) => a.label.localeCompare(b.label, 'tr'));
+  return [...map.values()].sort((a, b) => TR_COLLATOR.compare(a.label, b.label));
 }
 
 // Tüm eşleşmeleri bulur, en iyi eşleşenler üstte olacak şekilde sıralar:
