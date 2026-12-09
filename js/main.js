@@ -15,6 +15,7 @@ import { searchCatalog } from './catalog.js';
 import { tagPopularity, fetchPopularity } from './popularity.js';
 import * as sources from './sources.js';
 import * as ost from './ost.js';
+import * as similar from './similar.js';
 import * as charts from './charts.js';
 import * as board from './board.js';
 
@@ -27,7 +28,7 @@ const spotify = new SpotifyPlayer();
 const picker = new Picker();
 
 const settings = {
-  difficulty: 'expert', question: 'title', era: 'all', lang: 'all', source: 'preview', volume: 90, volumeCurve: 3,
+  difficulty: 'expert', question: 'title', era: 'all', lang: 'all', source: 'preview', volume: 90, volumeCurve: 3, similar: false,
 };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY_SETTINGS));
@@ -71,7 +72,9 @@ function saveSettings() {
   localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
 }
 
-function player() {
+// Önerilen (benzer) şarkıların Spotify kaydı yok; onlar her zaman 30 sn'lik önizlemeyle çalınır.
+function player(track) {
+  if (track?.suggested) return preview;
   return settings.source === 'spotify' && state.provider === 'spotify' ? spotify : preview;
 }
 
@@ -585,7 +588,41 @@ function selectedTracks(provider, fallback) {
   let tracks = [];
   if (provider === 'spotify' || provider === 'youtube') tracks = sources.tracksFor(provider);
   if (provider === 'both') tracks = mergeLibraries(sources.tracksFor('spotify'), sources.tracksFor('youtube'));
-  return tracks.length ? tracks : fallback;
+  return withSimilar(provider, tracks.length ? tracks : fallback);
+}
+
+// "Benzer şarkı önerileri" açıksa oyuncunun listesine benzer sanatçıların şarkıları da katılır.
+const SIMILAR_MODES = ['spotify', 'youtube', 'both', 'playlist'];
+let similarTracks = [];
+
+function withSimilar(provider, tracks) {
+  const own = tracks.filter(t => !t.suggested);
+  if (!settings.similar || !SIMILAR_MODES.includes(provider) || !similarTracks.length) return own;
+  return [...own, ...similarTracks];
+}
+
+function refreshSimilar() {
+  similar.cancelSimilar();
+  similarTracks = [];
+  notes.sim = '';
+  const provider = state.provider;
+  if (!settings.similar || !SIMILAR_MODES.includes(provider)) return;
+  const own = state.tracks.filter(t => !t.suggested);
+  if (!own.length) return;
+  notes.sim = 'benzer şarkılar aranıyor…';
+  renderLibInfo();
+  similar.loadSimilar(own, more => {
+    if (state.provider !== provider || !settings.similar) return;
+    similarTracks = more;
+    notes.sim = more.length ? `+${more.length} benzer şarkı` : 'benzer şarkı bulunamadı';
+    useTracks(withSimilar(provider, state.tracks));
+  }, () => state.provider === provider && settings.similar).then(found => {
+    if (state.provider !== provider || !settings.similar) return;
+    if (!found.length) { notes.sim = 'benzer şarkı bulunamadı'; renderLibInfo(); }
+  }).catch(() => {
+    notes.sim = '';
+    renderLibInfo();
+  });
 }
 
 // Arka plan taramaları üst üste binmesin diye sıraya alınır.
@@ -647,6 +684,7 @@ function startGame(tracks, provider) {
   $('btn-refresh').hidden = demo || guestMode;
   $('lang-group').hidden = guestMode;
   $('era-group').hidden = guestMode;
+  $('similar-group').hidden = guestMode || demo;
   $('btn-logout').textContent = {
     demo: 'Demodan çık', spotify: "Spotify'dan çık", youtube: "YouTube'dan çık", playlist: 'Listeyi kapat',
     ost: 'Moddan çık',
@@ -659,6 +697,7 @@ function startGame(tracks, provider) {
   renderOptions();
   newRound();
   autoSync();
+  refreshSimilar();
 }
 
 // ---------- Güncelleme ----------
@@ -729,7 +768,7 @@ function autoSync() {
   });
 }
 
-const notes = { lang: '', pop: '', sync: '' };
+const notes = { lang: '', pop: '', sync: '', sim: '' };
 
 function renderLibInfo() {
   const t = state.tracks;
@@ -754,7 +793,7 @@ function renderLibInfo() {
       ? `Çalma listesi · ${t.length.toLocaleString('tr')} şarkı`
       : `${t.length.toLocaleString('tr')} şarkı · ${
         { spotify: 'Spotify', youtube: 'YouTube Music', both: 'Spotify + YouTube Music' }[state.provider]}`;
-  $('lib-info').textContent = [base, `${tr.toLocaleString('tr')} Türkçe`, notes.sync, notes.lang, notes.pop]
+  $('lib-info').textContent = [base, `${tr.toLocaleString('tr')} Türkçe`, notes.sync, notes.lang, notes.pop, notes.sim]
     .filter(Boolean).join(' · ');
 }
 
@@ -805,6 +844,7 @@ function renderOptions() {
   $('opt-question').value = settings.question;
   $('opt-era').value = settings.era;
   $('opt-lang').value = settings.lang;
+  $('opt-similar').value = settings.similar ? 'on' : 'off';
   for (const b of $('qtabs').children) b.classList.toggle('active', b.dataset.q === settings.question);
   // Oyun müziklerinde amaç parçanın adını bulmak; soru seçenekleri bu modda gizlenir.
   const isOst = isOstLike(state.provider);
@@ -868,7 +908,7 @@ async function pickPlayable() {
     state.queued = null;
     if (!track) track = picker.next(state.tracks, eraFilter(), langFilter(), tier(), state.provider === 'ost');
     if (!track) return null;
-    if (player() !== preview) return track;
+    if (player(track) !== preview) return track;
     const loaded = await preview.load(track);
     if (loaded) {
       enrich(track, loaded.match);
@@ -929,7 +969,7 @@ async function newRound() {
   }
 
   const maxClip = d.clips[d.clips.length - 1];
-  const offset = await player().pickOffset(track, d.offset, maxClip);
+  const offset = await player(track).pickOffset(track, d.offset, maxClip);
   if (id !== roundId) return;
 
   state.round = {
@@ -1088,7 +1128,7 @@ function renderReveal() {
   const quiz = state.provider === 'gamequiz';
   $('reveal-title').textContent = quiz ? t.artists[0] : t.name;
   $('reveal-artist').textContent = quiz ? `Parça: ${t.name}` : t.artists.join(', ');
-  $('reveal-album').textContent = [t.album, t.year].filter(Boolean).join(' · ');
+  $('reveal-album').textContent = [t.album, t.year, t.suggested ? 'önerilen şarkı' : ''].filter(Boolean).join(' · ');
   if (isOstLike(state.provider)) {
     // Oyun müziklerinde parçanın YouTube'daki aramasına gidilir (tam video için API kotası harcanmaz).
     const q = `${t.artists[0]} ${t.name} OST`;
@@ -1146,7 +1186,7 @@ async function playClip(seconds) {
     stopAudio();
     return;
   }
-  const p = player();
+  const p = player(r.track);
   state.playing = true;
   $('btn-play').classList.add('playing');
   try {
@@ -1187,7 +1227,7 @@ function advance(entry) {
   renderRound();
   if (d.reshuffle) {
     const maxClip = d.clips[d.clips.length - 1];
-    player().pickOffset(r.track, 'random', maxClip).then(offset => { r.offset = offset; });
+    player(r.track).pickOffset(r.track, 'random', maxClip).then(offset => { r.offset = offset; });
   }
 }
 
@@ -1323,6 +1363,15 @@ function bindGame() {
   $('opt-question').onchange = () => changeSetting('question', $('opt-question').value);
   $('opt-era').onchange = () => changeSetting('era', $('opt-era').value);
   $('opt-lang').onchange = () => changeSetting('lang', $('opt-lang').value);
+  $('opt-similar').onchange = () => {
+    settings.similar = $('opt-similar').value === 'on';
+    saveSettings();
+    if (settings.similar) return refreshSimilar();
+    const wasSuggested = state.round?.track?.suggested;
+    refreshSimilar();
+    useTracks(withSimilar(state.provider, state.tracks));
+    if (wasSuggested) newRound();
+  };
   for (const b of $('qtabs').children) b.onclick = () => changeSetting('question', b.dataset.q);
   for (const b of $('source-buttons').children) b.onclick = () => changeSetting('source', b.dataset.source);
   $('btn-any-era').onclick = () => changeSetting('era', 'all');
