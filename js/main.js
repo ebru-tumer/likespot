@@ -131,6 +131,10 @@ function initSetup() {
     show('setup');
     showError('setup-error', err);
   });
+  $('btn-gamequiz').onclick = () => startGameQuiz().catch(err => {
+    show('setup');
+    showError('setup-error', err);
+  });
   yt.loadGoogle().catch(() => {});
 }
 
@@ -177,6 +181,8 @@ async function loadLibrary(force = false) {
 
 const PROVIDERS = { spotify: 'Spotify', youtube: 'YouTube Music', playlist: 'Çalma listesi' };
 const OST_LABEL = 'Oyun müzikleri';
+const QUIZ_LABEL = 'Oyun adını bul';
+const isOstLike = p => p === 'ost' || p === 'gamequiz';
 
 function renderProviders() {
   const sel = $('opt-provider');
@@ -193,6 +199,7 @@ function renderProviders() {
   // Oyun müzikleri her zaman seçilebilir; hesap gerekmez.
   sel.add(new Option(CHARTS_LABEL, 'charts'));
   sel.add(new Option(OST_LABEL, 'ost'));
+  sel.add(new Option(QUIZ_LABEL, 'gamequiz'));
   if (state.provider === 'demo') sel.add(new Option('Demo', 'demo'));
   sel.value = state.provider;
 }
@@ -209,6 +216,7 @@ async function switchProvider(p) {
   try {
     if (p === 'both') return startGame(bothTracks(), 'both');
     if (p === 'ost') return await startOst();
+    if (p === 'gamequiz') return await startGameQuiz();
     if (p === 'charts') return await startCharts();
     if (p === 'spotify') {
       if (!auth.isLoggedIn()) {
@@ -251,6 +259,10 @@ function renderSources() {
     $('sources-label').textContent = 'Oyunlar';
     $('sources-group').hidden = false;
     renderOstGames(box);
+    return;
+  }
+  if (state.provider === 'gamequiz') {
+    $('sources-group').hidden = true;
     return;
   }
   if (state.provider === 'charts') {
@@ -431,7 +443,11 @@ async function toggleCharts(kind, id, checked, row) {
 // Sol paneldeki düğme: hesaplı moddan oyun müziklerine, oradan da son hesaba geçer.
 // Sol paneldeki mod düğmeleri: hesaplı moddan oyun müziklerine ya da hit şarkılara geçer,
 // o moddayken de son kullanılan hesaba döner.
-const MODE_BUTTONS = { ost: ['btn-ost-toggle', 'Oyun müzikleri'], charts: ['btn-charts-toggle', 'Hit şarkılar'] };
+const MODE_BUTTONS = {
+  ost: ['btn-ost-toggle', 'Oyun müzikleri'],
+  gamequiz: ['btn-gamequiz-toggle', 'Oyun adını bul'],
+  charts: ['btn-charts-toggle', 'Hit şarkılar'],
+};
 
 function renderOstToggle() {
   const back = localStorage.getItem('ls.lastProvider');
@@ -442,7 +458,7 @@ function renderOstToggle() {
     $(id).onclick = () => switchProvider(active && back ? back : mode);
   }
   // Hesapsız modlardayken, bağlı olmayan hesaplar için giriş düğmeleri.
-  const guest = state.provider === 'ost' || state.provider === 'charts' || state.provider === 'demo';
+  const guest = ['ost', 'gamequiz', 'charts', 'demo'].includes(state.provider);
   for (const [p, id] of [['spotify', 'btn-login-spotify'], ['youtube', 'btn-login-youtube']]) {
     $(id).hidden = !guest || hasLibrary(p);
     $(id).onclick = () => switchProvider(p);
@@ -467,6 +483,19 @@ async function startOst({ resume = false } = {}) {
   retryFailedGames();
 }
 
+// Oyun adını bul: oyun seçmeden tüm oyunların parçalarından sorulur, cevap oyunun adıdır.
+async function startGameQuiz() {
+  stopAudio();
+  show('loading');
+  $('loading-text').textContent = 'Oyun müzikleri yükleniyor…';
+  $('loading-bar').style.width = '60%';
+  const first = await ost.loadQuizTracks(6, all => {
+    if (state.provider === 'gamequiz') useTracks(all);
+  }, () => state.provider === 'gamequiz' || $('screen-loading').hidden === false);
+  if (!first.length) throw new Error('Oyun müzikleri yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.');
+  startGame(first, 'gamequiz');
+}
+
 // Bazı oyunlar yüklenemediyse uyarır ve arka planda tekrar dener; gelince tur bozulmadan eklenir.
 let ostRetryTimer;
 function retryFailedGames(attempt = 1) {
@@ -488,7 +517,7 @@ function retryFailedGames(attempt = 1) {
 
 function renderOstGames(box) {
   const selected = ost.getSelectedGames();
-  for (const g of ost.GAMES) {
+  for (const g of ost.GAMES.filter(g => !g.quiz)) {
     const count = ost.cachedGameTracks(g.id)?.length;
     const row = sourceRow('ost', g.id, g.name, count, selected.includes(g.id));
     row.querySelector('input').onchange = e => toggleGame(g, e.target.checked, row);
@@ -542,6 +571,12 @@ function useTracks(tracks) {
   state.tracks = tracks;
   state.queued = null;
   state.index = { title: buildIndex('title', tracks), artist: buildIndex('artist', tracks) };
+  if (state.provider === 'gamequiz') {
+    state.index.artist = ost.gameSuggestionIndex(normalize, true);
+    renderSources();
+    renderLibInfo();
+    return;
+  }
   if (state.provider === 'ost') {
     state.index.artist = ost.gameSuggestionIndex(normalize);
     // Parça adında oyunun kısaltmasıyla da aranabilsin ("pvz gras" → Grasswalk).
@@ -576,18 +611,20 @@ function startGame(tracks, provider) {
   state.provider = provider;
   if (!demo) localStorage.setItem(KEY_PROVIDER, provider);
   // Oyun müziklerinden çıkınca dönülecek hesap.
-  if (!demo && provider !== 'ost' && provider !== 'charts') localStorage.setItem('ls.lastProvider', provider);
+  if (!demo && !['ost', 'gamequiz', 'charts'].includes(provider)) localStorage.setItem('ls.lastProvider', provider);
   renderProviders();
   renderOstToggle();
   useTracks(selectedTracks(provider, tracks));
   show('game');
 
-  $('btn-refresh').hidden = demo || provider === 'ost' || provider === 'charts';
-  $('lang-group').hidden = provider === 'ost' || provider === 'charts';
-  $('era-group').hidden = provider === 'charts' || provider === 'ost';
+  const guestMode = ['ost', 'gamequiz', 'charts'].includes(provider);
+  $('btn-refresh').hidden = demo || guestMode;
+  $('lang-group').hidden = guestMode;
+  $('era-group').hidden = guestMode;
   $('btn-logout').textContent = {
     demo: 'Demodan çık', spotify: "Spotify'dan çık", youtube: "YouTube'dan çık", playlist: 'Listeyi kapat',
     ost: 'Moddan çık',
+    gamequiz: 'Moddan çık',
     charts: 'Moddan çık',
     both: 'Tek hesaba dön',
   }[provider];
@@ -681,6 +718,10 @@ function renderLibInfo() {
       failed, notes.pop].filter(Boolean).join(' · ');
     return;
   }
+  if (state.provider === 'gamequiz') {
+    $('lib-info').textContent = `${QUIZ_LABEL} · ${t.length.toLocaleString('tr')} parça · ${new Set(t.map(x => x.artists[0])).size} oyun`;
+    return;
+  }
   const base = state.provider === 'demo'
     ? `Demo · ${t.length} popüler şarkı`
     : state.provider === 'playlist'
@@ -740,7 +781,7 @@ function renderOptions() {
   $('opt-lang').value = settings.lang;
   for (const b of $('qtabs').children) b.classList.toggle('active', b.dataset.q === settings.question);
   // Oyun müziklerinde amaç parçanın adını bulmak; soru seçenekleri bu modda gizlenir.
-  const isOst = state.provider === 'ost';
+  const isOst = isOstLike(state.provider);
   $('qtabs').style.visibility = isOst ? 'hidden' : '';
   $('question-group').hidden = isOst;
 
@@ -779,16 +820,18 @@ function setBusy(busy) {
 
 // Oyun müziklerinde dil filtresi anlamsız.
 function langFilter() {
-  return state.provider === 'ost' || state.provider === 'charts' ? 'all' : settings.lang;
+  return isOstLike(state.provider) || state.provider === 'charts' ? 'all' : settings.lang;
 }
 
 // Hit şarkılarda dönem soldaki Şarkılar bölümünden seçilir; oyun müziklerinde dönem önemsiz.
 function eraFilter() {
-  return state.provider === 'charts' || state.provider === 'ost' ? 'all' : settings.era;
+  return state.provider === 'charts' || isOstLike(state.provider) ? 'all' : settings.era;
 }
 
 // Zorluğun sırası (0 = Kolay) aynı zamanda şarkının popülerlik dilimidir.
 function tier() {
+  // Oyun adını bulmada zorluk sadece klip uzunluğundan gelir (parçanın popülerliği anlamsız).
+  if (state.provider === 'gamequiz') return null;
   return Object.keys(DIFFICULTIES).indexOf(settings.difficulty);
 }
 
@@ -836,7 +879,8 @@ async function newRound() {
   }
   $('game-error').hidden = true;
   const d = DIFFICULTIES[settings.difficulty];
-  const qtype = state.provider === 'ost' ? 'title'
+  const qtype = state.provider === 'gamequiz' ? 'artist'
+    : state.provider === 'ost' ? 'title'
     : settings.question === 'mixed' ? (Math.random() < 0.5 ? 'title' : 'artist') : settings.question;
 
   state.round = null;
@@ -922,9 +966,10 @@ function renderTimeline() {
 function renderRound() {
   const r = state.round;
   const d = DIFFICULTIES[settings.difficulty];
-  const qtype = r?.qtype || (settings.question === 'artist' && state.provider !== 'ost' ? 'artist' : 'title');
+  const qtype = r?.qtype || (state.provider === 'gamequiz' || (settings.question === 'artist' && state.provider !== 'ost')
+    ? 'artist' : 'title');
 
-  const isOst = state.provider === 'ost';
+  const isOst = isOstLike(state.provider);
   $('question').textContent = qtype === 'artist'
     ? (isOst ? 'Bu hangi oyunun müziği?' : 'Bu şarkıyı kim söylüyor?')
     : (isOst ? 'Bu parçanın adı ne?' : 'Bu şarkının adı ne?');
@@ -1013,10 +1058,12 @@ function renderReveal() {
   $('verdict').className = `verdict ${r.won ? 'ok' : 'bad'}`;
   $('reveal-img').src = t.image || '';
   $('reveal-img').hidden = !t.image;
-  $('reveal-title').textContent = t.name;
-  $('reveal-artist').textContent = t.artists.join(', ');
+  // Oyun adını bulmada cevap oyunun adıdır; büyük başlık o olur, parça adı altında yazar.
+  const quiz = state.provider === 'gamequiz';
+  $('reveal-title').textContent = quiz ? t.artists[0] : t.name;
+  $('reveal-artist').textContent = quiz ? `Parça: ${t.name}` : t.artists.join(', ');
   $('reveal-album').textContent = [t.album, t.year].filter(Boolean).join(' · ');
-  if (state.provider === 'ost') {
+  if (isOstLike(state.provider)) {
     // Oyun müziklerinde parçanın YouTube'daki aramasına gidilir (tam video için API kotası harcanmaz).
     const q = `${t.artists[0]} ${t.name} OST`;
     $('btn-open').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
@@ -1203,7 +1250,7 @@ function onInput() {
   const qtype = state.round?.qtype || 'title';
   const id = ++suggestId;
   suggestTimer = setTimeout(async () => {
-    const ostMode = state.provider === 'ost';
+    const ostMode = isOstLike(state.provider);
     // Oyun müziklerinde öneriler sadece seçili oyunların parçalarından/adlarından gelir.
     const local = suggest(state.index[qtype], text, ostMode ? 8 : 4);
     let catalog = [];
@@ -1327,7 +1374,7 @@ function bindGame() {
     const p = state.provider;
     // "İkisi birden" modunda çıkış yerine tek hesaba (Spotify) dönülür.
     if (p === 'both') return switchProvider('spotify');
-    if (p === 'ost' || p === 'charts') {
+    if (p === 'ost' || p === 'gamequiz' || p === 'charts') {
       const other = Object.keys(PROVIDERS).find(k => hasLibrary(k));
       if (other) return switchProvider(other);
       localStorage.removeItem(KEY_PROVIDER);
@@ -1354,6 +1401,7 @@ async function main() {
     if (await auth.handleRedirect()) localStorage.setItem(KEY_PROVIDER, 'spotify');
     const provider = localStorage.getItem(KEY_PROVIDER) || (auth.isLoggedIn() ? 'spotify' : '');
     if (provider === 'ost') return await startOst({ resume: true });
+    if (provider === 'gamequiz') return await startGameQuiz();
     if (provider === 'charts') return await startCharts();
     if (provider === 'both' && hasLibrary('spotify') && hasLibrary('youtube')) {
       return startGame(bothTracks(), 'both');

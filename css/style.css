@@ -303,6 +303,7 @@ input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offs
 .provider.youtube { background: #ff6b6b; color: var(--on-accent); }
 .provider.charts { width: 100%; margin-top: 18px; background: #ffc83d; color: var(--on-accent); }
 .provider.ost { width: 100%; margin-top: 10px; background: #b79cff; color: var(--on-accent); }
+.provider.gamequiz { width: 100%; margin-top: 10px; background: #7dd3fc; color: var(--on-accent); }
 .demo-link { display: block; margin: 16px auto 0; font-size: 12px; }
 .playlist-form { margin-top: 18px; font-size: 12px; color: var(--muted); }
 .playlist-form label { display: block; color: var(--text); font-weight: 700; }

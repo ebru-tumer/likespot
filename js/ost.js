@@ -5,6 +5,7 @@ import { cleanTitle } from './players.js';
 
 // albums: iTunes albüm (collection) kimlikleri.
 // tracks: albümü olmayan oyunlar için tek tek parça kimlikleri (bestecilerin resmi yayınları);
+// quiz: true -> sadece "Oyun adını bul" modunda kullanılır (oyun seçme listesinde görünmez).
 // names: parçanın oyundaki adı farklıysa (ör. MDK'nın "Fingerbang"i oyunda "Fingerdash").
 export const GAMES = [
   { id: 'hollow-knight', name: 'Hollow Knight', albums: [1263341718, 1425627253], aliases: ['hk'] },
@@ -53,6 +54,54 @@ export const GAMES = [
     ],
     names: { 931500978: 'Fingerdash', 699354354: 'Clutterfunk' },
   },
+  // ---- Sadece "Oyun adını bul" modunda kullanılan oyunlar (resmi soundtrack'ler) ----
+  { id: 'witcher3', name: 'The Witcher 3: Wild Hunt', aliases: ['witcher', 'witcher 3', 'geralt'], albums: [1333501415, 1047333250, 1117538060], quiz: true },
+  { id: 'skyrim', name: 'The Elder Scrolls V: Skyrim', aliases: ['skyrim', 'elder scrolls'], albums: [1849547039], quiz: true },
+  { id: 'halo', name: 'Halo', aliases: ['master chief'], albums: [1682519536, 1682505763, 1682511658, 1682502835], quiz: true },
+  { id: 'dark-souls', name: 'Dark Souls', aliases: ['ds', 'ds3'], albums: [1777191189, 1777194407], quiz: true },
+  { id: 'elden-ring', name: 'Elden Ring', albums: [1778356905], quiz: true },
+  { id: 'persona5', name: 'Persona 5', aliases: ['p5'], albums: [1226945984, 1608896121], quiz: true },
+  { id: 'ff7', name: 'Final Fantasy VII', aliases: ['ff7', 'ffvii'], albums: [61018952, 1513522478, 1738190059], quiz: true },
+  { id: 'ffx', name: 'Final Fantasy X', aliases: ['ffx'], albums: [62445727], quiz: true },
+  { id: 'kingdom-hearts', name: 'Kingdom Hearts', aliases: ['kh'], albums: [1670071081, 1669111674], quiz: true },
+  { id: 'sonic', name: 'Sonic the Hedgehog', aliases: ['sonic', 'sonic mania'], albums: [1571062431, 1333859431], quiz: true },
+  { id: 'doom', name: 'DOOM', aliases: ['doom eternal'], albums: [1885803215], quiz: true },
+  { id: 'rdr2', name: 'Red Dead Redemption 2', aliases: ['rdr2'], albums: [1472300669], quiz: true },
+  { id: 'rdr1', name: 'Red Dead Redemption', aliases: ['rdr'], albums: [1655229837], quiz: true },
+  { id: 'journey', name: 'Journey', albums: [1553230092], quiz: true },
+  { id: 'bastion', name: 'Bastion', albums: [459457260], quiz: true },
+  { id: 'transistor', name: 'Transistor', albums: [879693684], quiz: true },
+  { id: 'super-meat-boy', name: 'Super Meat Boy', aliases: ['smb'], albums: [6794507345], quiz: true },
+  { id: 'shovel-knight', name: 'Shovel Knight', albums: [1170506978, 1299768789, 1578243282, 1444780078], quiz: true },
+  { id: 'cyberpunk', name: 'Cyberpunk 2077', aliases: ['cp2077'], albums: [1544457960, 1704850539], quiz: true },
+  { id: 'mass-effect', name: 'Mass Effect', aliases: ['me'], albums: [1477893157, 1519358177, 1463125518], quiz: true },
+  { id: 'assassins-creed', name: "Assassin's Creed", aliases: ['ac', 'assassins creed'], albums: [1640108379, 1640065664, 1640147477, 1640108719, 1536212285], quiz: true },
+  { id: 'god-of-war', name: 'God of War', aliases: ['gow', 'kratos'], albums: [1370190783], quiz: true },
+  { id: 'tlou', name: 'The Last of Us', aliases: ['tlou', 'last of us'], albums: [655118434, 1517883607], quiz: true },
+  { id: 'uncharted', name: 'Uncharted', aliases: ['nathan drake'], albums: [1553235641, 1553232669, 1553230145, 1553227934], quiz: true },
+  { id: 'bioshock', name: 'BioShock', albums: [353081660], quiz: true },
+  { id: 'fallout4', name: 'Fallout 4', aliases: ['fallout'], albums: [1849224960], quiz: true },
+  { id: 'fallout-nv', name: 'Fallout: New Vegas', aliases: ['new vegas', 'fnv'], albums: [1849227579], quiz: true },
+  { id: 'diablo3', name: 'Diablo III', aliases: ['diablo', 'diablo 3'], albums: [1825881623, 1810242725], quiz: true },
+  { id: 'wow', name: 'World of Warcraft', aliases: ['wow', 'warcraft'], albums: [1810417130, 1810427327, 1810420292], quiz: true },
+  { id: 'overwatch', name: 'Overwatch', aliases: ['ow'], albums: [1810408050, 1810457754], quiz: true },
+  { id: 'hotline-miami', name: 'Hotline Miami', albums: [1564579775], quiz: true },
+  { id: 'outer-wilds', name: 'Outer Wilds', albums: [1467259296], quiz: true },
+  { id: 'subnautica', name: 'Subnautica', albums: [1346245974], quiz: true },
+  { id: 'subnautica-bz', name: 'Subnautica: Below Zero', aliases: ['below zero'], albums: [1564894888], quiz: true },
+  { id: 'tf2', name: 'Team Fortress 2', aliases: ['tf2'], albums: [1891388870], quiz: true },
+  { id: 'half-life', name: 'Half-Life', aliases: ['hl'], albums: [1891385535], quiz: true },
+  { id: 'genshin', name: 'Genshin Impact', aliases: ['genshin'], albums: [1649505206, 1538564935, 1709633314, 1585632431], quiz: true },
+  { id: 'hsr', name: 'Honkai: Star Rail', aliases: ['star rail', 'hsr'], albums: [1713543741, 1685168801, 1740077521], quiz: true },
+  { id: 'spyro', name: 'Spyro', aliases: ['spyro the dragon'], albums: [1702933759], quiz: true },
+  { id: 'nier', name: 'NieR: Automata', aliases: ['nier', 'nier automata'], albums: [1212176108], quiz: true },
+  { id: 'bayonetta', name: 'Bayonetta', albums: [929923296], quiz: true },
+  { id: 'bloodborne', name: 'Bloodborne', albums: [983475731], quiz: true },
+  { id: 'limbo', name: 'Limbo', albums: [1109391252], quiz: true },
+  { id: 'little-nightmares', name: 'Little Nightmares', aliases: ['ln'], albums: [1630760308, 1630760852], quiz: true },
+  { id: 'hyper-light-drifter', name: 'Hyper Light Drifter', aliases: ['hld'], albums: [1764611033], quiz: true },
+  { id: 'fall-guys', name: 'Fall Guys', albums: [1525773077], quiz: true },
+  { id: 'disco-elysium', name: 'Disco Elysium', albums: [1659525966], quiz: true },
 ];
 
 const DEFAULT_GAMES = ['hollow-knight', 'silksong', 'balatro', 'pvz', 'jetpack', 'geometry-dash'];
@@ -142,16 +191,67 @@ export async function fetchGameTracks(game) {
       lang: 'ost',
     });
   }
+  // Sadece "oyun adını bul" modundaki oyunlarda tarayıcı hafızası şişmesin diye parça sayısı sınırlanır.
+  const kept = game.quiz ? shuffle(tracks).slice(0, QUIZ_MAX_STORED) : tracks;
   try {
-    localStorage.setItem(keyTracks(game.id), JSON.stringify(tracks));
+    localStorage.setItem(keyTracks(game.id), JSON.stringify(kept));
   } catch { /* depolama dolu; bir dahaki sefere yeniden indirilir */ }
-  return tracks;
+  return kept;
+}
+
+const QUIZ_MAX_STORED = 40;
+// Bir oyundan aynı anda havuza en fazla bu kadar parça girer; büyük albümler havuza baskın olmasın.
+const QUIZ_PER_GAME = 24;
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let quizRun = 0;
+
+// "Oyun adını bul" modu: tüm oyunlardan karışık havuz. İlk birkaç oyun yüklenince oyun başlar,
+// gerisi arka planda eklenir (iTunes dakikada ~20 isteğe izin verdiği için yeni oyunlar aralıklı
+// indirilir; indirilenler tarayıcıda saklanır, sonraki açılışlarda anında gelir).
+export async function loadQuizTracks(firstCount, onMore, isActive = () => true) {
+  const run = ++quizRun;
+  const games = shuffle(GAMES);
+  const pool = [];
+  let fresh = 0;
+  const add = async (g, spaced) => {
+    const cached = !!cachedGameTracks(g.id)?.length && cachedGameTracks(g.id)[0].composer !== undefined;
+    if (!cached && spaced) await new Promise(r => setTimeout(r, 3500));
+    if (run !== quizRun || !isActive()) return false;
+    try {
+      pool.push(...shuffle(await fetchGameTracks(g)).slice(0, QUIZ_PER_GAME));
+      if (!cached) fresh++;
+    } catch { /* bu oyun atlanır */ }
+    return true;
+  };
+  for (const g of games.slice(0, firstCount)) await add(g, false);
+  const rest = games.slice(firstCount);
+  (async () => {
+    let n = 0;
+    for (const g of rest) {
+      const cached = !!cachedGameTracks(g.id)?.length;
+      // Bu açılışta en fazla 24 yeni oyun indirilir; kalanı sonraki açılışlarda gelir.
+      if (!cached && fresh >= 24) continue;
+      if (!(await add(g, true))) return;
+      if (++n % 5 === 0) onMore?.([...pool]);
+    }
+    if (run === quizRun) onMore?.([...pool]);
+  })();
+  return [...pool];
 }
 
 // "Hangi oyun" sorusunun önerileri: seçili olsun olmasın tüm oyunlar (kısaltmalarıyla aranabilir),
 // böylece öneri listesi cevabı ele vermez.
-export function gameSuggestionIndex(normalize) {
-  return GAMES.map(g => ({
+export function gameSuggestionIndex(normalize, all = false) {
+  return GAMES.filter(g => all || !g.quiz).map(g => ({
     label: g.name,
     sub: '',
     value: g.name,
