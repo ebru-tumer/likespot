@@ -20,14 +20,21 @@ function write(key, value) {
   }
 }
 
-// Varsayılan: sadece beğenilen şarkılar.
+// Hiç seçim yapılmadıysa varsayılan: sadece beğenilen şarkılar. Oyuncu hepsini kaldırdıysa seçim boş kalabilir
+// (oyun başlatılırken en az bir liste istenir).
 export function getSelection(provider) {
   const sel = read(keySelection(provider));
-  return Array.isArray(sel) && sel.length ? sel : [LIKED];
+  return Array.isArray(sel) ? sel : [LIKED];
 }
 
 export function setSelection(provider, ids) {
-  write(keySelection(provider), ids.length ? ids : [LIKED]);
+  write(keySelection(provider), ids);
+}
+
+// Sayfa açılırken ya da moda dönerken boş seçimde takılı kalınmasın diye varsayılana döner.
+export function resetIfEmpty(provider) {
+  const sel = read(keySelection(provider));
+  if (Array.isArray(sel) && !sel.length) localStorage.removeItem(keySelection(provider));
 }
 
 // [{ id, name, count }] ya da hiç alınmadıysa null.

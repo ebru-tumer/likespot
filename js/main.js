@@ -243,6 +243,7 @@ function bothTracks() {
 async function switchProvider(p) {
   if (p === state.provider) return;
   stopAudio();
+  resetEmptySelections();
   $('game-error').hidden = true;
   try {
     if (p === 'both') return startGame(bothTracks(), 'both');
@@ -385,10 +386,6 @@ async function loadPlaylistList(p, interactive) {
 async function toggleSource(provider, id, checked, row) {
   const sel = sources.getSelection(provider).filter(x => x !== id);
   if (checked) sel.push(id);
-  if (!sel.length) {
-    row.firstChild.checked = true;
-    return showError('game-error', new Error('En az bir liste seçili olmalı.'));
-  }
   $('game-error').hidden = true;
   try {
     if (checked && id !== sources.LIKED && !sources.getPlaylistTracks(provider, id)) {
@@ -404,6 +401,7 @@ async function toggleSource(provider, id, checked, row) {
       sources.savePlaylistTracks(provider, id, tracks);
     }
     sources.setSelection(provider, sel);
+    if (selectionEmpty()) return stopForEmptySelection();
     startGame(state.tracks, state.provider);
   } catch (err) {
     renderSources();
@@ -451,11 +449,12 @@ async function toggleCharts(kind, id, checked, row) {
   const sel = { ...charts.getSelection() };
   sel[kind] = sel[kind].filter(x => x !== id);
   if (checked) sel[kind].push(id);
-  if (!sel[kind].length) {
-    row.querySelector('input').checked = true;
-    return showError('game-error', new Error(kind === 'genres' ? 'En az bir tür seçili olmalı.' : 'En az bir dönem seçili olmalı.'));
-  }
   $('game-error').hidden = true;
+  if (!sel.genres.length || !sel.eras.length) {
+    // Seçim boş kalabilir; sadece oyun başlatırken en az bir tür ve bir dönem gerekir.
+    charts.setSelection(sel);
+    return stopForEmptySelection();
+  }
   row.classList.add('loading');
   try {
     const tracks = await charts.loadSelectedTracks(sel);
@@ -585,8 +584,48 @@ async function toggleGame(game, checked, row) {
 
 // ---------- Oyun ----------
 
+// Oyuncu listelerin / türlerin hepsinin işaretini kaldırdıysa true.
+function selectionEmpty(provider = state.provider) {
+  if (provider === 'charts') {
+    const s = charts.getSelection();
+    return !s.genres.length || !s.eras.length;
+  }
+  if (provider === 'spotify' || provider === 'youtube') return !sources.getSelection(provider).length;
+  if (provider === 'both') return !sources.getSelection('spotify').length && !sources.getSelection('youtube').length;
+  return false;
+}
+
+function emptySelectionError(provider = state.provider) {
+  if (provider === 'charts') {
+    return new Error('Tür ya da dönem seçili değil. Oyunu başlatmak için en az bir tür ve bir dönem seçmelisiniz.');
+  }
+  return new Error('Liste seçili değil. Oyunu başlatmak için en az bir liste seçmelisiniz.');
+}
+
+// Seçim boşalınca çalan ses durur, soru gelmez; bir şey seçilince oyun kaldığı yerden başlar.
+function stopForEmptySelection() {
+  roundId++; // hazırlanmakta olan soru varsa iptal olur
+  stopAudio();
+  state.round = null;
+  renderRound();
+  setBusy(false);
+  $('clip-note').textContent = '';
+  useTracks(state.provider === 'charts' ? [] : selectedTracks(state.provider, []));
+  renderSources();
+  renderLibInfo();
+  showError('game-error', emptySelectionError());
+}
+
+// Sayfa açılırken ya da hesap/moda dönerken boş seçimde takılı kalınmasın.
+function resetEmptySelections() {
+  sources.resetIfEmpty('spotify');
+  sources.resetIfEmpty('youtube');
+  charts.resetIfEmpty();
+}
+
 // Hesabın seçili kaynakları (beğenilenler + çalma listeleri); seçimden şarkı çıkmazsa verilen liste.
 function selectedTracks(provider, fallback) {
+  if (selectionEmpty(provider) && provider !== 'charts') return [];
   let tracks = [];
   if (provider === 'spotify' || provider === 'youtube') tracks = sources.tracksFor(provider);
   if (provider === 'both') tracks = mergeLibraries(sources.tracksFor('spotify'), sources.tracksFor('youtube'));
@@ -744,7 +783,10 @@ async function syncPlaylists(p, fetchLists, fetchTracks) {
     if (!ids.has(old.id)) sources.forgetPlaylistTracks(p, old.id);
   }
   sources.savePlaylists(p, lists);
-  const selected = sources.getSelection(p).filter(id => id === sources.LIKED || ids.has(id));
+  const before = sources.getSelection(p);
+  let selected = before.filter(id => id === sources.LIKED || ids.has(id));
+  // Seçili listeler silindiği için seçim boşaldıysa beğenilenlere dön; oyuncu bilerek boşalttıysa boş kalır.
+  if (!selected.length && before.length) selected = [sources.LIKED];
   sources.setSelection(p, selected);
   for (const l of lists) {
     if (!selected.includes(l.id)) {
@@ -945,6 +987,7 @@ async function newRound() {
   if (state.provider === 'ost' && !ost.getSelectedGames().length) {
     return showError('game-error', new Error('Oyun seçili değil. Oyunu başlatmak için en az bir oyun seçmelisiniz.'));
   }
+  if (selectionEmpty()) return showError('game-error', emptySelectionError());
   $('game-error').hidden = true;
   const d = DIFFICULTIES[settings.difficulty];
   const qtype = state.provider === 'gamequiz' ? 'artist'
@@ -960,7 +1003,7 @@ async function newRound() {
   try {
     track = await pickPlayable();
   } catch (err) {
-    showError('game-error', err);
+    if (id === roundId) showError('game-error', err);
   }
   if (id !== roundId) return;
   setBusy(false);
@@ -1477,6 +1520,7 @@ function bindGame() {
 }
 
 async function main() {
+  resetEmptySelections();
   board.init(() => state.provider);
   initSetup();
   bindGame();

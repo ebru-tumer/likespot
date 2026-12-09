@@ -37,9 +37,16 @@ const DEFAULT = { genres: ['pop'], eras: ERAS.map(e => e.id) };
 export function getSelection() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s?.genres?.length && s?.eras?.length) return s;
+    // Tür ya da dönem boş olabilir (oyuncu hepsini kaldırdıysa); oyun başlatılırken en az biri istenir.
+    if (Array.isArray(s?.genres) && Array.isArray(s?.eras)) return s;
   } catch { /* varsayılan */ }
   return DEFAULT;
+}
+
+// Tür ya da dönem boş kaldıysa varsayılana döner (açılışta takılı kalınmasın).
+export function resetIfEmpty() {
+  const s = getSelection();
+  if (!s.genres.length || !s.eras.length) localStorage.removeItem(KEY);
 }
 
 export function setSelection(sel) {
@@ -96,6 +103,7 @@ export async function loadSelectedTracks(sel = getSelection()) {
 }
 
 export function describe(sel = getSelection()) {
+  if (!sel.genres.length || !sel.eras.length) return 'seçim yok';
   const g = GENRES.filter(x => sel.genres.includes(x.id)).map(x => x.name);
   const e = sel.eras.length === ERAS.length ? 'tüm dönemler'
     : ERAS.filter(x => sel.eras.includes(x.id)).map(x => x.name.replace(/ \(.*\)/, '')).join(', ');
