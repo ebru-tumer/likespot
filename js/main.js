@@ -155,7 +155,7 @@ function initSetup() {
 async function playLink(text) {
   const link = parseLink(text);
   if (!link) {
-    throw new Error('Bu bir çalma listesi linkine benzemiyor. Spotify (open.spotify.com/playlist/…) ya da YouTube Music (…list=…) linki yapıştır.');
+    throw new Error('Bu bir çalma listesi linkine benzemiyor. Bir Spotify çalma listesi linki (open.spotify.com/playlist/…) yapıştır.');
   }
   const lib = await loadPlaylist(link);
   localStorage.setItem(KEY_PROVIDER, 'playlist');
