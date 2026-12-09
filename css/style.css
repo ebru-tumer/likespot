@@ -29,7 +29,7 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   background-color: var(--bg);
   /* Defter noktaları */
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.4px);
@@ -60,7 +60,7 @@ svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; s
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px minmax(0, 1fr);
   column-gap: clamp(32px, 6vw, 96px);
-  min-height: 100vh;
+  min-height: calc(100vh / var(--zoom, 1));
   /* Üstten hizalı: tahminler eklendikçe oyun alanı yerinde kalır, liste aşağı doğru uzar. */
   padding: clamp(28px, 6vh, 72px) 24px 72px;
   align-items: start;
@@ -279,7 +279,7 @@ input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offs
   box-shadow: var(--shadow-lg);
   padding: 26px;
 }
-.screen.panel { width: min(500px, calc(100vw - 32px)); align-self: center; }
+.screen.panel { width: min(500px, calc((100vw / var(--zoom, 1)) - 32px)); align-self: center; }
 .center-text { text-align: center; }
 
 .providers { display: grid; gap: 10px; }
@@ -817,8 +817,8 @@ code {
 
 /* Liderlik tablosu */
 .board {
-  width: min(520px, calc(100vw - 24px));
-  max-height: calc(100vh - 32px);
+  width: min(520px, calc((100vw / var(--zoom, 1)) - 24px));
+  max-height: calc((100vh / var(--zoom, 1)) - 32px);
   padding: 16px;
   background: var(--surface);
   color: var(--text);
