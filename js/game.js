@@ -4,7 +4,7 @@ import { normalize, cleanTitle } from './players.js';
 // Her zorlukta klipler aynı ve cevap hep yazılarak verilir.
 // Zorluk; şarkının popülerliği (bkz. Picker.tierSlice), klibin yeri ve klibin her adımda
 // yer değiştirmesiyle artar.
-const CLIPS = [0.1, 0.5, 2, 8, 15];
+const CLIPS = [0.1, 0.5, 2, 4, 8, 15];
 
 export const DIFFICULTIES = {
   easy:       { label: 'Kolay',    clips: CLIPS, mode: 'type', offset: 'start',  mult: 1,
