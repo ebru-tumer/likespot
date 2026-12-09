@@ -936,8 +936,16 @@ function renderRound() {
   const ladder = $('ladder');
   ladder.innerHTML = '';
   d.clips.forEach((c, i) => {
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'chip';
+    // Daha uzun bir süreye tıklamak aradaki süreleri atlayıp o süreyi açar (Atla ile aynı).
+    const ahead = r && !r.done && i > r.step;
+    el.disabled = !ahead;
+    if (ahead) {
+      el.title = `${fmt(c)}'ye geç`;
+      el.onclick = () => skipTo(i);
+    }
     if (r) {
       if (r.done && r.won && i === r.step) el.classList.add('won');
       else if (i < r.step || (r.done && !r.won)) el.classList.add('used');
@@ -1123,6 +1131,13 @@ function skip() {
   const r = state.round;
   if (!r || r.done) return;
   advance({ skipped: true });
+}
+
+// Verilen klip adımına kadar her süreyi atlayarak ilerler.
+function skipTo(step) {
+  const r = state.round;
+  if (!r || r.done) return;
+  while (!r.done && r.step < step) advance({ skipped: true });
 }
 
 function finish(won) {

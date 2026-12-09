@@ -206,6 +206,8 @@ svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; s
 
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .chip {
+  font: inherit;
+  cursor: default;
   padding: 6px 0;
   border: 2px solid var(--ink);
   border-radius: 99px;
@@ -215,6 +217,9 @@ svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; s
   text-align: center;
   transition: background 0.2s, opacity 0.2s, transform 0.2s;
 }
+button.chip:not(:disabled) { cursor: pointer; }
+button.chip:not(:disabled):hover { background: var(--tint); transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--shade); }
+button.chip:not(:disabled):active { transform: translate(1px, 1px); box-shadow: none; }
 .chip.used { opacity: 0.4; background: transparent; border-style: dashed; }
 .chip.current { background: var(--tint); transform: scale(1.06); box-shadow: 2px 2px 0 var(--shade); }
 .chip.won { background: var(--accent); color: var(--on-accent); font-weight: 500; opacity: 1; border-style: solid; }
