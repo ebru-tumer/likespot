@@ -320,6 +320,8 @@ input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offs
 .tip summary { cursor: pointer; font-weight: 600; }
 .tip summary:hover { color: var(--ink); }
 .tip p { margin: 6px 0 0; line-height: 1.45; }
+.tip b { color: var(--ink); }
+.tip ol { margin: 4px 0 0; padding-left: 18px; line-height: 1.5; }
 .link-form { display: flex; flex-direction: column; gap: 6px; }
 .link-form .input { margin: 0; font-size: 12px; padding: 7px 10px; }
 .demo-link { display: block; margin: 16px auto 0; font-size: 12px; }
