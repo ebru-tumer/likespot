@@ -31,20 +31,6 @@
   <link rel="modulepreload" href="js/sources.js">
   <link rel="modulepreload" href="js/youtube.js">
   <script>
-    // Büyük ekranlarda (ör. 32 inç) arayüz küçük kalmasın: genişlik ve yüksekliğe göre orantılı büyütülür.
-    // Normal ekranlarda (1080p ve altı) hiçbir şey değişmez.
-    (function () {
-      function fit() {
-        var s = Math.min(innerWidth / 1700, innerHeight / 1100, 2);
-        s = s < 1.05 ? 1 : Math.round(s * 20) / 20;
-        document.documentElement.style.zoom = s === 1 ? '' : s;
-        document.documentElement.style.setProperty('--zoom', s);
-      }
-      fit();
-      addEventListener('resize', fit);
-    })();
-  </script>
-  <script>
     // Tema: kayıtlı seçim, yoksa cihazın ayarı. Sayfa çizilmeden uygulanır ki parlama olmasın.
     try {
       const t = localStorage.getItem('ls.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
