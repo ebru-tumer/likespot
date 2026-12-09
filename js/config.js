@@ -6,3 +6,6 @@ export const GOOGLE_CLIENT_ID = '379546547092-f9r10gj16eln0spqpf5b9pmlmohdse08.a
 // Çalma listesi linkiyle oynamak için tarayıcı API anahtarı. Google Cloud'da yalnızca
 // YouTube Data API'ye ve bu sitenin adresine kısıtlı olmalı.
 export const GOOGLE_API_KEY = '';
+// Liste linkleriyle oynamak için yardımcı sunucunun adresi (worker/ klasörü; Cloudflare Worker).
+// Spotify liste sayfalarını okur ve YouTube API anahtarını gizli tutar.
+export const PROXY_URL = '';

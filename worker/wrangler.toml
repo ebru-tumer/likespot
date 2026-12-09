@@ -1,0 +1,4 @@
+name = "likespot-proxy"
+main = "index.js"
+compatibility_date = "2025-01-01"
+# Gizli değişken (repoda tutulmaz): npx wrangler secret put YT_KEY

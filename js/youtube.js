@@ -1,7 +1,7 @@
 // YouTube Music desteği. YouTube Music'te beğenilen şarkılar YouTube hesabındaki
 // "beğenilen videolar" listesine de düşer; bu listeyi YouTube Data API ile okuruz.
 // Giriş Google Identity Services ile tarayıcıda yapılır, sunucu gerekmez.
-import { GOOGLE_CLIENT_ID, GOOGLE_API_KEY } from './config.js';
+import { GOOGLE_CLIENT_ID, GOOGLE_API_KEY, PROXY_URL } from './config.js';
 import { saveLibrary } from './library.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
@@ -198,7 +198,9 @@ async function fetchPlaylistItems(playlistId, auth, onProgress) {
     const params = new URLSearchParams({ part: 'snippet', playlistId, maxResults: '50' });
     if (auth.key) params.set('key', auth.key);
     if (pageToken) params.set('pageToken', pageToken);
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?${params}`, {
+    // Herkese açık listeler yardımcı sunucu üzerinden okunur (API anahtarı sunucuda durur).
+    const base = auth.proxy ? `${auth.proxy}/yt/playlistItems` : 'https://www.googleapis.com/youtube/v3/playlistItems';
+    const res = await fetch(`${base}?${params}`, {
       headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
     });
     if (res.status === 404) throw new Error('Çalma listesi bulunamadı. Listenin "Herkese açık" ya da "Liste dışı" olduğundan emin ol.');
@@ -226,11 +228,11 @@ async function fetchPlaylistItems(playlistId, auth, onProgress) {
 }
 
 export async function fetchPlaylist(playlistId, onProgress) {
-  if (!GOOGLE_API_KEY) throw new Error('Çalma listesi özelliği henüz ayarlanmadı (Google API anahtarı eksik).');
+  if (!GOOGLE_API_KEY && !PROXY_URL) throw new Error('Çalma listesi özelliği henüz ayarlanmadı.');
   if (playlistId === 'LM' || playlistId === 'LL') {
     throw new Error('"Beğenilen müzikler" listesi gizli olduğu için okunamıyor. Herkese açık ya da liste dışı bir çalma listesinin linkini yapıştır.');
   }
-  const tracks = await fetchPlaylistItems(playlistId, { key: GOOGLE_API_KEY }, onProgress);
+  const tracks = await fetchPlaylistItems(playlistId, GOOGLE_API_KEY ? { key: GOOGLE_API_KEY } : { proxy: PROXY_URL }, onProgress);
   const lib = saveLibrary('playlist', tracks);
   lib.playlistId = playlistId;
   localStorage.setItem('ls.playlistId', playlistId);

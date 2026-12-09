@@ -4,6 +4,7 @@ import {
   fetchSpotifyPlaylists, fetchSpotifyPlaylistTracks,
 } from './library.js';
 import * as yt from './youtube.js';
+import { parseLink, fetchLink } from './links.js';
 import { PreviewPlayer, SpotifyPlayer, normalize } from './players.js';
 import {
   DIFFICULTIES, Picker, isCorrect, points, makeChoices, buildIndex, suggest, rankItems, loadStats, saveStats,
@@ -111,15 +112,27 @@ function initSetup() {
   $('playlist-form').onsubmit = async e => {
     e.preventDefault();
     $('setup-error').hidden = true;
-    const id = yt.playlistIdFrom($('playlist-url').value);
-    if (!id) return showError('setup-error', new Error('Bu bir çalma listesi linkine benzemiyor. Linkte "list=" kısmı olmalı.'));
     try {
-      const lib = await loadPlaylist(id);
-      localStorage.setItem(KEY_PROVIDER, 'playlist');
-      startGame(lib.tracks, 'playlist');
+      await playLink($('playlist-url').value);
     } catch (err) {
       show('setup');
       showError('setup-error', err);
+    }
+  };
+  // Oyun ekranındaki "Liste linki" kutusu aynı işi yapar.
+  $('link-form').onsubmit = async e => {
+    e.preventDefault();
+    $('game-error').hidden = true;
+    const before = state.provider;
+    stopAudio();
+    try {
+      await playLink($('link-url').value);
+      $('link-url').value = '';
+    } catch (err) {
+      show('game');
+      renderProviders();
+      showError('game-error', err);
+      if (before) state.provider = before;
     }
   };
   $('btn-demo').onclick = () => startGame(DEMO_TRACKS, 'demo');
@@ -138,11 +151,23 @@ function initSetup() {
   yt.loadGoogle().catch(() => {});
 }
 
-async function loadPlaylist(id) {
+// Spotify ya da YouTube Music liste linkini çözüp o listeyle oyunu başlatır.
+async function playLink(text) {
+  const link = parseLink(text);
+  if (!link) {
+    throw new Error('Bu bir çalma listesi linkine benzemiyor. Spotify (open.spotify.com/playlist/…) ya da YouTube Music (…list=…) linki yapıştır.');
+  }
+  const lib = await loadPlaylist(link);
+  localStorage.setItem(KEY_PROVIDER, 'playlist');
+  localStorage.setItem('ls.playlistLink', text.trim());
+  startGame(lib.tracks, 'playlist');
+}
+
+async function loadPlaylist(link) {
   show('loading');
   $('loading-text').textContent = 'Çalma listesi yükleniyor…';
   $('loading-bar').style.width = '0%';
-  const lib = await yt.fetchPlaylist(id, (scanned, total, songs) => {
+  const lib = await fetchLink(link, (scanned, total, songs) => {
     $('loading-text').textContent = `Çalma listesi yükleniyor… ${scanned} / ${total} (${songs} şarkı)`;
     $('loading-bar').style.width = `${total ? Math.min(100, (scanned / total) * 100) : 100}%`;
   });
@@ -1345,7 +1370,7 @@ function bindGame() {
   $('btn-refresh').onclick = async () => {
     try {
       if (state.provider === 'playlist') {
-        const lib = await loadPlaylist(localStorage.getItem('ls.playlistId'));
+        const lib = await loadPlaylist(parseLink(localStorage.getItem('ls.playlistLink') || localStorage.getItem('ls.playlistId')));
         startGame(lib.tracks, 'playlist');
         return;
       }
@@ -1382,7 +1407,10 @@ function bindGame() {
     }
     if (p === 'spotify') auth.logout();
     if (p === 'youtube') yt.logout();
-    if (p === 'playlist') localStorage.removeItem('ls.playlistId');
+    if (p === 'playlist') {
+      localStorage.removeItem('ls.playlistId');
+      localStorage.removeItem('ls.playlistLink');
+    }
     if (p !== 'demo') {
       clearLibrary(p);
       sources.clearSources(p);

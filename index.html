@@ -70,6 +70,13 @@
         </div>
       </div>
       <div class="group">
+        <p class="label">Liste linki</p>
+        <form class="link-form" id="link-form" autocomplete="off">
+          <input id="link-url" class="input" placeholder="Spotify / YouTube Music linki" spellcheck="false" aria-label="Çalma listesi linki">
+          <button class="btn ghost small" type="submit">Bu listeyle oyna</button>
+        </form>
+      </div>
+      <div class="group">
         <p class="label">Diğer modlar</p>
         <button class="mode-btn" id="btn-ost-toggle" type="button">
           <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 14h.01"/></svg>
@@ -131,12 +138,12 @@
         </div>
         <form class="playlist-form" id="playlist-form" autocomplete="off">
           <p class="or">ya da giriş yapmadan</p>
-          <label for="playlist-url">YouTube Music çalma listesi linkini yapıştır</label>
+          <label for="playlist-url">Çalma listesi linkini yapıştır (Spotify ya da YouTube Music)</label>
           <div class="playlist-row">
-            <input id="playlist-url" class="input" placeholder="https://music.youtube.com/playlist?list=…" spellcheck="false">
+            <input id="playlist-url" class="input" placeholder="https://open.spotify.com/playlist/… ya da https://music.youtube.com/playlist?list=…" spellcheck="false">
             <button class="btn ghost" type="submit">Oyna</button>
           </div>
-          <small>Liste "Herkese açık" ya da "Liste dışı" olmalı.</small>
+          <small>Liste "Herkese açık" ya da "Liste dışı" olmalı. Spotify listelerinde ilk 50-100 şarkı alınır.</small>
         </form>
         <button class="provider charts" id="btn-charts" type="button">
           <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
