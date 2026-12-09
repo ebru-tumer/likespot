@@ -313,6 +313,11 @@ input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offs
 .provider.charts { width: 100%; margin-top: 18px; background: #ffc83d; color: var(--on-accent); }
 .provider.ost { width: 100%; margin-top: 10px; background: #b79cff; color: var(--on-accent); }
 .provider.gamequiz { width: 100%; margin-top: 10px; background: #7dd3fc; color: var(--on-accent); }
+/* Küçük açılır ipucu: sade, dikkat dağıtmayan bir satır. */
+.tip { margin-top: 6px; color: var(--muted); font-size: 11px; }
+.tip summary { cursor: pointer; font-weight: 600; }
+.tip summary:hover { color: var(--ink); }
+.tip p { margin: 6px 0 0; line-height: 1.45; }
 .link-form { display: flex; flex-direction: column; gap: 6px; }
 .link-form .input { margin: 0; font-size: 12px; padding: 7px 10px; }
 .demo-link { display: block; margin: 16px auto 0; font-size: 12px; }
