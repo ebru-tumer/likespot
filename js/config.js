@@ -9,3 +9,6 @@ export const GOOGLE_API_KEY = '';
 // Liste linkleriyle oynamak için yardımcı sunucunun adresi (worker/ klasörü; Cloudflare Worker).
 // Spotify liste sayfalarını okur ve YouTube API anahtarını gizli tutar.
 export const PROXY_URL = 'https://likespot-proxy.ebrutumer0505.workers.dev';
+// Liderlik tablosu için ayrı Worker (worker-leaderboard/ klasörü; Cloudflare Worker + D1).
+// Sadece takma ad, rastgele anonim kimlik, mod, puan ve en iyi seri tutulur.
+export const LEADERBOARD_URL = 'https://likespot-board.ebrutumer0505.workers.dev';

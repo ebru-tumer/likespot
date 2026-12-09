@@ -1,0 +1,8 @@
+name = "likespot-board"
+main = "index.js"
+compatibility_date = "2025-01-01"
+# D1 veritabanı: npx wrangler d1 create likespot-board  (database_id aşağıya yazılır; gizli değildir)
+[[d1_databases]]
+binding = "DB"
+database_name = "likespot-board"
+database_id = "57de07da-3017-4a7a-81a7-d7e170385152"

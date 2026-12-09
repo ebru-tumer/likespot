@@ -158,6 +158,7 @@
           Oyun adını bul: parçadan oyunu tahmin et
         </button>
         <button class="link demo-link" id="btn-demo" type="button">Bağlanmadan demo oyna →</button>
+        <button class="link demo-link" type="button" data-board>🏆 Sıralama</button>
         <p class="error" id="setup-error" hidden></p>
 
         <p class="about">
@@ -273,6 +274,7 @@
           <span id="lib-info"></span>
           <span class="score">Puan <b id="stat-score">0</b> · En iyi seri <b id="stat-best">0</b></span>
           <span class="libbar-actions">
+            <button class="link" type="button" data-board>Sıralama</button>
             <button class="link" id="btn-refresh" type="button">Listeyi yenile</button>
             <button class="link" id="btn-logout" type="button">Çıkış</button>
             <a class="link" href="privacy.html">Gizlilik</a>
@@ -309,6 +311,33 @@
     </aside>
   </div>
 
+  <dialog class="board" id="board-dialog" aria-labelledby="board-title">
+    <div class="board-head">
+      <h2 id="board-title">Sıralama</h2>
+      <button class="icon-btn" id="board-close" type="button" aria-label="Kapat">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="board-intro" id="board-intro" hidden>İlk puanını aldın! Herkese açık sıralamada görünmek için bir takma ad seç.</p>
+    <div class="board-name">
+      <form id="board-name-form" autocomplete="off">
+        <label for="board-name">Takma adın (2-16 karakter)</label>
+        <div class="playlist-row">
+          <input id="board-name" class="input" maxlength="16" placeholder="Örn. MelodiAvcısı" spellcheck="false">
+          <button class="btn primary" id="board-name-save" type="submit">Kaydet</button>
+        </div>
+      </form>
+      <p id="board-name-view">Takma adın: <b id="board-name-text"></b> <button class="link" id="board-name-edit" type="button">değiştir</button></p>
+      <p class="error" id="board-name-err" hidden></p>
+    </div>
+    <nav class="board-tabs" id="board-tabs" role="tablist" aria-label="Mod"></nav>
+    <div class="board-cols"><span>#</span><span>Takma ad</span><span>Puan</span><span>En iyi seri</span></div>
+    <ol class="board-list" id="board-list"></ol>
+    <p class="muted board-msg" id="board-msg">Yükleniyor…</p>
+    <p class="muted board-foot" id="board-you"></p>
+    <p class="muted board-foot">Her modun kendi sıralaması var. Puanlar kişisel veri içermez; sadece takma ad, puan ve seri paylaşılır. Demo modu sıralamaya girmez.</p>
+  </dialog>
+
   <script>
     // GitHub Pages dosyaları 10 dk önbelleğe aldığı için güncelleme sonrası eski sürüm görünebiliyor.
     // version.txt değiştiyse dosyaları önbelleği atlayarak yeniden indirip sayfayı bir kez yeniler.
@@ -325,7 +354,7 @@
             .some(e => /\/js\/.+\.js/.test(e.name) && e.transferSize === 0 && e.decodedBodySize > 0);
           if (!cached) return;
         }
-        const files = ['./', 'index.html', 'css/style.css', 'auth', 'catalog', 'charts', 'config', 'demo', 'game',
+        const files = ['./', 'index.html', 'css/style.css', 'auth', 'board', 'catalog', 'charts', 'config', 'demo', 'game',
           'language', 'library', 'main', 'ost', 'players', 'popularity', 'sources', 'youtube'].map(f => f.includes('.') || f === './' ? f : `js/${f}.js`);
         await Promise.all(files.map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
         location.reload();

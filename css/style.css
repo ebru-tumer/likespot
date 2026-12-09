@@ -792,3 +792,42 @@ code {
   .diff-group, .diff-group + hr { display: none; }
   .libbar { position: static; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 8px; border-radius: 14px; }
 }
+
+/* Liderlik tablosu */
+.board {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  overflow: auto;
+}
+.board::backdrop { background: color-mix(in srgb, var(--shade) 55%, transparent); }
+.board-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.board-head h2 { margin: 0; font-family: var(--display); font-size: 22px; }
+.board-intro { margin: 0 0 10px; padding: 8px 10px; background: var(--tint); border: 2px solid var(--line); border-radius: 8px; }
+.board-name { margin-bottom: 12px; }
+.board-name label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+.board-name p { margin: 0; }
+.board-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.board-tabs button {
+  font: inherit; font-size: 11px; font-weight: 600; padding: 4px 9px; cursor: pointer;
+  color: var(--text); background: var(--surface); border: 2px solid var(--line); border-radius: 999px;
+}
+.board-tabs button.on { background: var(--accent); color: var(--on-accent); box-shadow: 2px 2px 0 var(--shade); }
+.board-cols, .board-list li {
+  display: grid; grid-template-columns: 34px 1fr 64px 72px; gap: 8px; align-items: center; padding: 5px 8px;
+}
+.board-cols { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 2px solid var(--line); }
+.board-cols span:nth-child(n+3), .board-list .sc, .board-list .bs { text-align: right; }
+.board-list { list-style: none; margin: 0; padding: 0; }
+.board-list li { border-bottom: 1px dashed color-mix(in srgb, var(--line) 35%, transparent); }
+.board-list .rk { font-family: var(--mono); color: var(--muted); }
+.board-list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.board-list .sc, .board-list .bs { font-family: var(--mono); }
+.board-list li.me { background: var(--tint); font-weight: 700; border-radius: 6px; outline: 2px solid var(--accent); }
+.board-list li.gap { display: block; text-align: center; color: var(--muted); border: 0; padding: 0; }
+.board-msg, .board-foot { margin: 8px 0 0; font-size: 12px; }

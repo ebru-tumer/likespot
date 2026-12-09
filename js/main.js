@@ -16,6 +16,7 @@ import { tagPopularity, fetchPopularity } from './popularity.js';
 import * as sources from './sources.js';
 import * as ost from './ost.js';
 import * as charts from './charts.js';
+import * as board from './board.js';
 
 const $ = id => document.getElementById(id);
 const KEY_SETTINGS = 'ls.settings';
@@ -1219,10 +1220,12 @@ function finish(won) {
   if (won) r.step = r.guesses.length - 1;
   const s = state.stats;
   s.played++;
+  const earned = won ? points(settings.difficulty, r.step) : 0;
+  if (state.provider !== 'demo') board.record(state.provider, won, earned);
   if (won) {
     s.won++;
     s.streak++;
-    s.score += points(settings.difficulty, r.step);
+    s.score += earned;
     s.best = Math.max(s.best, s.streak);
   } else {
     s.streak = 0;
@@ -1423,6 +1426,7 @@ function bindGame() {
 }
 
 async function main() {
+  board.init(() => state.provider);
   initSetup();
   bindGame();
   try {
