@@ -1276,6 +1276,7 @@ async function playClip(seconds) {
     }
     const offset = r.done && p === preview ? 0 : r.offset;
     animateBar(seconds);
+    state.clipStart = performance.now();
     await p.play(r.track, offset, seconds);
   } catch (err) {
     setBusy(false);
@@ -1299,8 +1300,22 @@ function advance(entry) {
   if (entry.ok) return finish(true);
   r.step++;
   if (r.step >= d.clips.length) return finish(false);
-  stopAudio();
+  // Atla'ya basıldığında klip çalıyorsa durmaz; yeni sürenin sonuna kadar devam eder.
+  if (!(entry.skipped && extendPlaying())) stopAudio();
   renderRound();
+}
+
+function extendPlaying() {
+  const r = state.round;
+  if (!state.playing || !r) return false;
+  const p = player(r.track);
+  const seconds = currentClip();
+  if (!p.extend?.(seconds)) return false;
+  const bar = $('clip-bar');
+  const left = Math.max(0.05, seconds - (performance.now() - state.clipStart) / 1000);
+  bar.style.transition = `width ${left}s linear`;
+  bar.style.width = `${timelinePos(Math.min(seconds, maxClip()))}%`;
+  return true;
 }
 
 function submitGuess(text) {

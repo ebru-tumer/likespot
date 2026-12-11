@@ -125,9 +125,26 @@ export class PreviewPlayer {
     gain.gain.linearRampToValueAtTime(1, t + fade);
     gain.gain.setValueAtTime(1, t + seconds - fade);
     gain.gain.linearRampToValueAtTime(0, t + seconds);
-    src.start(t, offset, seconds);
+    src.start(t, offset);
+    src.stop(t + seconds);
     this.source = src;
-    return new Promise(resolve => { src.onended = resolve; });
+    this.clip = { gain, src, t, fade, ended: false };
+    return new Promise(resolve => { src.onended = () => { this.clip.ended = true; resolve(); }; });
+  }
+
+  // Çalmakta olan klibi durdurmadan toplam süresini uzatır. Klip çoktan bittiyse false döner.
+  extend(seconds) {
+    const k = this.clip;
+    if (!k || k.ended || this.source !== k.src) return false;
+    const now = k.gain.context.currentTime;
+    const end = k.t + seconds;
+    if (now >= end - k.fade) return false;
+    k.gain.gain.cancelScheduledValues(now);
+    k.gain.gain.setValueAtTime(1, now);
+    k.gain.gain.setValueAtTime(1, end - k.fade);
+    k.gain.gain.linearRampToValueAtTime(0, end);
+    try { k.src.stop(end); } catch { return false; }
+    return true;
   }
 
   setVolume(v) {
@@ -231,6 +248,7 @@ export class SpotifyPlayer {
     await this.player.seek(position);
     await this.player.setVolume(this.volume);
     await this.player.resume();
+    this.startedAt = Date.now();
     await new Promise(resolve => {
       this.endClip = resolve;
       this.timer = setTimeout(resolve, seconds * 1000);
@@ -238,6 +256,14 @@ export class SpotifyPlayer {
     await this.player.pause();
     await this.player.setVolume(0);
     await this.player.seek(position);
+  }
+
+  // Çalmakta olan klibi durdurmadan toplam süresini uzatır.
+  extend(seconds) {
+    if (!this.timer || !this.startedAt) return false;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.endClip?.(), Math.max(0, seconds * 1000 - (Date.now() - this.startedAt)));
+    return true;
   }
 
   stop() {

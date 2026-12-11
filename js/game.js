@@ -95,7 +95,7 @@ export function buildIndex(question, tracks) {
 
 // Tüm eşleşmeleri bulur, en iyi eşleşenler üstte olacak şekilde sıralar:
 // adı yazılanla başlayanlar, sonra bir kelimesi yazılanla başlayanlar, sonra adında geçenler,
-// en son sadece sanatçı adı eşleşenler.
+// en son sadece sanatçı adı eşleşenler. Aynı basamakta Deezer popülerliği yüksek olan şarkı üstte çıkar.
 export function suggest(index, text, limit = 8) {
   return rankItems(index, text, limit);
 }
@@ -123,7 +123,7 @@ export function rankItems(items, text, limit = 8) {
       return true;
     })
     .map((item, i) => ({ item, r: rank(item), i }))
-    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .sort((a, b) => a.r - b.r || (b.item.pop ?? -1) - (a.item.pop ?? -1) || a.i - b.i)
     .slice(0, limit)
     .map(x => x.item);
 }

@@ -30,7 +30,7 @@ export function jsonp(url) {
 function songItem(t) {
   const title = cleanTitle(t.title_short || t.title);
   const artist = t.artist?.name || '';
-  return { label: title, sub: artist, value: title, search: normalize(`${title} ${artist}`) };
+  return { label: title, sub: artist, value: title, search: normalize(`${title} ${artist}`), pop: t.rank || 0 };
 }
 
 // Yazılan metin bir sanatçı/grup adıysa (ör. "duman"), onun en çok dinlenen şarkılarının tamamı gelir.
