@@ -2,8 +2,8 @@
 import { normalize, cleanTitle } from './players.js';
 
 // Her zorlukta klipler aynı ve cevap hep yazılarak verilir.
-// Zorluk; şarkının popülerliği (bkz. Picker.tierSlice), klibin yeri ve klibin her adımda
-// yer değiştirmesiyle artar.
+// Zorluk; şarkının popülerliği (bkz. Picker.tierSlice) ve klibin yeriyle artar.
+// Klip, adımlar boyunca aynı noktadan başlar; sadece uzar.
 const CLIPS = [0.1, 0.5, 2, 4, 8, 15];
 
 export const DIFFICULTIES = {
@@ -16,8 +16,7 @@ export const DIFFICULTIES = {
   expert:     { label: 'Uzman',    clips: CLIPS, mode: 'type', offset: 'random', mult: 4,
                 color: '#f87171', on: '#2b0b0b', hint: 'Az bilinen şarkılar · rastgele yerden' },
   impossible: { label: 'İmkânsız', clips: CLIPS, mode: 'type', offset: 'random', mult: 5,
-                reshuffle: true,
-                color: '#a855f7', on: '#ffffff', hint: 'En az bilinen şarkıların · her adımda başka bir yer' },
+                color: '#a855f7', on: '#ffffff', hint: 'En az bilinen şarkıların · rastgele yerden' },
 };
 
 export const ERAS = {

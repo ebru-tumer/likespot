@@ -1301,10 +1301,6 @@ function advance(entry) {
   if (r.step >= d.clips.length) return finish(false);
   stopAudio();
   renderRound();
-  if (d.reshuffle) {
-    const maxClip = d.clips[d.clips.length - 1];
-    player(r.track).pickOffset(r.track, 'random', maxClip).then(offset => { r.offset = offset; });
-  }
 }
 
 function submitGuess(text) {
