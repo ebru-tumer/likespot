@@ -511,6 +511,7 @@ code {
   margin: 10px 0 26px;
   cursor: pointer;
   box-shadow: var(--shadow);
+  touch-action: none;
 }
 .timeline:hover { background: var(--tint-2); }
 .timeline.locked { cursor: default; }

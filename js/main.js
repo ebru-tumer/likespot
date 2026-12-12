@@ -51,6 +51,8 @@ const state = {
   round: null,
   queued: null,
   playing: false,
+  playToken: 0,
+  clipBase: 0,
   index: { title: null, artist: null },
   suggestions: [],
   active: -1,
@@ -1234,12 +1236,12 @@ function renderReveal() {
 
 // ---------- Ses ----------
 
-function animateBar(seconds) {
+function animateBar(seconds, from = 0) {
   const bar = $('clip-bar');
   bar.style.transition = 'none';
-  bar.style.width = '0%';
+  bar.style.width = `${from ? timelinePos(from) : 0}%`;
   void bar.offsetWidth;
-  bar.style.transition = `width ${seconds}s linear`;
+  bar.style.transition = `width ${seconds - from}s linear`;
   bar.style.width = `${timelinePos(Math.min(seconds, maxClip()))}%`;
 }
 
@@ -1258,13 +1260,16 @@ function stopAudio() {
   bar.style.width = '0%';
 }
 
-async function playClip(seconds) {
+// from: klibin kaçıncı saniyesinden başlanacağı (süre çubuğunda sarılınca).
+async function playClip(seconds, from = 0) {
   const r = state.round;
   if (!r) return;
   if (state.playing) {
     stopAudio();
     return;
   }
+  const token = ++state.playToken;
+  state.clipBase = from;
   const p = player(r.track);
   state.playing = true;
   $('btn-play').classList.add('playing');
@@ -1277,17 +1282,18 @@ async function playClip(seconds) {
         setBusy(false);
       }
     }
-    const offset = r.done && p === preview ? 0 : r.offset;
-    animateBar(seconds);
+    const base = r.done && p === preview ? 0 : r.offset;
+    const offset = base + (p === spotify ? from * 1000 : from);
+    animateBar(seconds, from);
     state.clipStart = performance.now();
-    await p.play(r.track, offset, seconds);
+    await p.play(r.track, offset, seconds - from);
   } catch (err) {
     setBusy(false);
     showError('game-error', p === spotify
       ? new Error(`Spotify ile çalınamadı: ${err.message}. Sağdaki "Ses" ayarından önizlemeye geçmeyi dene.`)
       : err);
   } finally {
-    if (state.round === r) {
+    if (state.round === r && state.playToken === token) {
       state.playing = false;
       $('btn-play').classList.remove('playing');
     }
@@ -1313,9 +1319,10 @@ function extendPlaying() {
   if (!state.playing || !r) return false;
   const p = player(r.track);
   const seconds = currentClip();
-  if (!p.extend?.(seconds)) return false;
+  const base = state.clipBase || 0;
+  if (!p.extend?.(seconds - base)) return false;
   const bar = $('clip-bar');
-  const left = Math.max(0.05, seconds - (performance.now() - state.clipStart) / 1000);
+  const left = Math.max(0.05, seconds - base - (performance.now() - state.clipStart) / 1000);
   bar.style.transition = `width ${left}s linear`;
   bar.style.width = `${timelinePos(Math.min(seconds, maxClip()))}%`;
   return true;
@@ -1481,8 +1488,47 @@ function bindGame() {
   $('btn-skip').onclick = skip;
   // Süre çubuğuna tıklamak da bir sonraki süreyi açar (Atla ile aynı).
   // Son süredeyken tıklamak turu bitirmez.
-  $('timeline').onclick = () => {
-    if (!$('timeline').classList.contains('locked')) skip();
+  // Klip çalarken açık (mor) bölümde tıklayıp sürükleyerek ileri geri sarılır.
+  const tl = $('timeline');
+  let scrub = null;
+  const secAt = e => {
+    const rect = tl.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const r = state.round;
+    const limit = r?.done ? maxClip() : currentClip();
+    return { f, limit, sec: Math.min(limit - 0.1, f * f * maxClip()) };
+  };
+  tl.onpointerdown = e => {
+    if (!state.playing || !state.round) return;
+    const { f, limit } = secAt(e);
+    if (f * 100 > timelinePos(limit) + 1.5) return; // açık bölümün dışı: sonraki süreyi aç
+    scrub = { moved: false };
+    tl.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  tl.onpointermove = e => {
+    if (!scrub) return;
+    scrub.moved = true;
+    const { limit, sec } = secAt(e);
+    const bar = $('clip-bar');
+    bar.style.transition = 'none';
+    bar.style.width = `${timelinePos(Math.max(0, sec))}%`;
+    scrub.sec = sec;
+    scrub.limit = limit;
+  };
+  tl.onpointerup = e => {
+    if (!scrub) return;
+    const { limit, sec } = secAt(e);
+    scrub = null;
+    stopAudio();
+    playClip(limit, Math.max(0, sec));
+    tl.dataset.scrubbed = '1';
+    setTimeout(() => delete tl.dataset.scrubbed, 80);
+  };
+  tl.onpointercancel = () => { scrub = null; };
+  tl.onclick = () => {
+    if (tl.dataset.scrubbed) { delete tl.dataset.scrubbed; return; }
+    if (!tl.classList.contains('locked')) skip();
   };
   $('btn-skip-choice').onclick = skip;
   $('btn-next').onclick = nextSong;

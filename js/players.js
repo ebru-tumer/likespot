@@ -241,7 +241,8 @@ export class SpotifyPlayer {
   }
 
   async play(track, position, seconds) {
-    if (this.prepared?.id !== track.id || this.prepared.position !== position) {
+    // Aynı şarkıda farklı bir yere sarılabilir; hazırlık sadece şarkı değişince gerekir.
+    if (this.prepared?.id !== track.id) {
       await this.prepare(track, position);
     }
     clearTimeout(this.timer);
