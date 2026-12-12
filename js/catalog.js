@@ -1,6 +1,6 @@
 // Tahmin yazarken sadece kendi listendeki değil, tüm şarkılar arasından öneri çıkması için
 // Deezer'ın herkese açık arama API'si kullanılır. Deezer CORS izin vermediği için JSONP ile çağrılır.
-import { normalize, cleanTitle } from './players.js';
+import { normalize, cleanTitle, searchText } from './players.js';
 
 // Deezer popülerlik puanı (0-1.000.000). Altındakiler öneride gösterilmez; çok az bilinen
 // aynı isimli şarkılar listeyi doldurmasın. Bilinen Türkçe klasikler ~300-450 bin civarında.
@@ -46,7 +46,7 @@ export function jsonp(url) {
 function songItem(t) {
   const title = cleanTitle(t.title_short || t.title);
   const artist = t.artist?.name || '';
-  return { label: title, sub: artist, value: title, search: normalize(`${title} ${artist}`), pop: t.rank || 0 };
+  return { label: title, sub: artist, value: title, search: searchText(`${title} ${artist}`), pop: t.rank || 0 };
 }
 
 // Yazılan metin bir sanatçı/grup adıysa (ör. "duman"), onun en çok dinlenen şarkılarının tamamı gelir.
@@ -81,7 +81,7 @@ export async function searchCatalog(question, text) {
     const data = await jsonpRetry(`https://api.deezer.com/search/artist?q=${enc}&limit=15`);
     items = (data.data || [])
       .filter(a => (a.nb_fan || 0) >= MIN_ARTIST_FANS)
-      .map(a => ({ label: a.name, sub: '', value: a.name, search: normalize(a.name) }));
+      .map(a => ({ label: a.name, sub: '', value: a.name, search: searchText(a.name) }));
   } else {
     // Genel arama sanatçı adını da kapsar: "50 cent" yazınca 50 Cent'in şarkıları gelir.
     const [general, byArtist] = await Promise.all([

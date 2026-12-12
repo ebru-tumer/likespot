@@ -4,14 +4,26 @@
 import { getAccessToken } from './auth.js';
 import { api } from './library.js';
 
+// Kesme işaretleri ("Al 1'de", "Ankara’nın") yok sayılır: "al 1de" ile aynı kabul edilir.
+const APOSTROPHES = /['’‘ʼ`´]/g;
+
 export function normalize(text) {
   return (text || '')
     .toLocaleLowerCase('tr')
+    .replace(APOSTROPHES, '')
     .replace(/ı/g, 'i')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+}
+
+// Arama metni: kesme işaretsiz hâlin yanına, işaretin boşluk sayıldığı hâli de eklenir;
+// böylece hem "ankaranın" hem "ankara nın" yazan şarkıyı bulur.
+export function searchText(text) {
+  const joined = normalize(text);
+  const spaced = normalize((text || '').replace(APOSTROPHES, ' '));
+  return spaced === joined ? joined : `${joined} ${spaced}`;
 }
 
 // "Şarkı (feat. X) - Remastered 2011" -> "şarkı"

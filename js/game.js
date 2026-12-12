@@ -1,5 +1,5 @@
 // Oyun kuralları: zorluklar, şarkı seçimi, cevap kontrolü ve istatistikler.
-import { normalize, cleanTitle } from './players.js';
+import { normalize, cleanTitle, searchText } from './players.js';
 
 // Her zorlukta klipler aynı ve cevap hep yazılarak verilir.
 // Zorluk; şarkının popülerliği (bkz. Picker.tierSlice) ve klibin yeriyle artar.
@@ -28,7 +28,9 @@ export const ERAS = {
 };
 
 export function sameTitle(a, b) {
-  return normalize(cleanTitle(a)) === normalize(cleanTitle(b));
+  const x = normalize(cleanTitle(a));
+  const y = normalize(cleanTitle(b));
+  return x === y || x.replace(/ /g, '') === y.replace(/ /g, '');
 }
 
 export function isCorrect(question, track, guess) {
@@ -79,14 +81,14 @@ export function buildIndex(question, tracks) {
     if (question === 'artist') {
       for (const a of t.artists) {
         const key = normalize(a);
-        if (key && !map.has(key)) map.set(key, { label: a, sub: '', value: a, search: key });
+        if (key && !map.has(key)) map.set(key, { label: a, sub: '', value: a, search: searchText(a) });
       }
     } else {
       const title = cleanTitle(t.name);
       const key = normalize(title) + '|' + normalize(t.artists[0]);
       if (!map.has(key)) {
         map.set(key, { label: title, sub: t.artists.join(', '), value: title,
-                       search: normalize(`${title} ${t.artists.join(' ')}`) });
+                       search: searchText(`${title} ${t.artists.join(' ')}`) });
       }
     }
   }
