@@ -108,6 +108,7 @@ export function rankItems(items, text, limit = 8) {
   const rank = item => {
     const label = normalize(item.label);
     if (label.startsWith(query)) return 0;
+    if (item.sub && normalize(item.sub.split(',')[0]) === query) return 0; // sanatçı adı aynen yazıldı
     if (item.sub && normalize(item.sub).startsWith(query)) return 1;
     if (label.split(' ').some(w => w.startsWith(words[0]))) return 2;
     if (label.includes(words[0])) return 3;

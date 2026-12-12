@@ -1427,7 +1427,7 @@ function onInput() {
       }
     }
     if (id !== suggestId) return;
-    state.suggestions = rankItems([...catalog, ...local], text, 60);
+    state.suggestions = rankItems([...catalog, ...local], text, 300);
     state.active = state.suggestions.length ? 0 : -1;
     renderSuggestions();
   }, 250);

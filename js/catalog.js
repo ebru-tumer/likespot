@@ -56,8 +56,17 @@ async function artistTopTracks(q) {
   const found = await jsonpRetry(`https://api.deezer.com/search/artist?q=${encodeURIComponent(q)}&limit=5`);
   const artist = (found.data || []).find(a => (a.nb_fan || 0) >= MIN_ARTIST_FANS && normalize(a.name).startsWith(query));
   if (!artist) return [];
-  const top = await jsonpRetry(`https://api.deezer.com/artist/${artist.id}/top?limit=100`);
-  return (top.data || []).map(t => ({ ...t, artist: t.artist || artist }));
+  // "En çok dinlenen 100" tek başına yetmez; sanatçının adıyla yapılan aramanın ilk 300 sonucundan
+  // o sanatçıya ait olanlar da eklenir, böylece daha az bilinen şarkıları da bulunur.
+  const pages = [0, 100, 200].map(i => jsonpRetry(
+    `https://api.deezer.com/search?q=${encodeURIComponent(artist.name)}&limit=100&index=${i}`).catch(() => ({})));
+  const [top, ...rest] = await Promise.all([
+    jsonpRetry(`https://api.deezer.com/artist/${artist.id}/top?limit=100`).catch(() => ({})),
+    ...pages,
+  ]);
+  const seen = new Set();
+  const all = [...(top.data || []), ...rest.flatMap(p => (p.data || []).filter(t => t.artist?.id === artist.id))];
+  return all.filter(t => !seen.has(t.id) && seen.add(t.id)).map(t => ({ ...t, artist: t.artist || artist }));
 }
 
 // question: 'title' -> şarkılar, 'artist' -> sanatçılar.
