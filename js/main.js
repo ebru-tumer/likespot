@@ -409,8 +409,10 @@ async function loadPlaylistList(p, interactive) {
       sources.savePlaylists(p, await yt.fetchMyPlaylists());
     }
     renderSources();
+    return true;
   } catch (err) {
     if (interactive) showError('game-error', err);
+    return false;
   }
 }
 
@@ -754,6 +756,7 @@ function startGame(tracks, provider) {
 
   const guestMode = ['ost', 'gamequiz', 'charts'].includes(provider);
   $('btn-refresh').hidden = demo || guestMode;
+  $('btn-lists-refresh').hidden = !sourceProviders().length;
   $('lang-group').hidden = guestMode;
   $('era-group').hidden = guestMode;
   $('similar-group').hidden = guestMode || demo;
@@ -1505,6 +1508,24 @@ function bindGame() {
       nextSong();
     }
   });
+
+  // Hesaba sonradan eklenen çalma listelerini hemen getirir (sadece liste adları; şarkılar seçilince iner).
+  $('btn-lists-refresh').onclick = async () => {
+    const btn = $('btn-lists-refresh');
+    btn.disabled = true;
+    btn.textContent = 'Güncelleniyor…';
+    $('game-error').hidden = true;
+    try {
+      let ok = true;
+      for (const p of sourceProviders()) ok = (await loadPlaylistList(p, true)) !== false && ok;
+      btn.textContent = ok ? '✓ Listeler güncellendi' : '↻ Yeni listeleri güncelle';
+    } catch (err) {
+      showError('game-error', err);
+      btn.textContent = '↻ Yeni listeleri güncelle';
+    }
+    btn.disabled = false;
+    setTimeout(() => { btn.textContent = '↻ Yeni listeleri güncelle'; }, 2500);
+  };
 
   $('btn-refresh').onclick = async () => {
     try {

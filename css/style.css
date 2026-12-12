@@ -744,6 +744,17 @@ code {
   font-size: 11px;
   font-weight: 500;
 }
+.lists-refresh {
+  position: fixed;
+  right: 20px;
+  bottom: 56px;
+  padding: 7px 14px;
+  font-size: 12px;
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--shade);
+  z-index: 5;
+}
+.lists-refresh:disabled { opacity: 0.6; cursor: progress; }
 .libbar b { color: var(--ink); font: 500 11px var(--mono); }
 .libbar-actions { display: flex; gap: 14px; }
 .libbar .link { font-size: 11px; }
@@ -831,6 +842,7 @@ code {
   .logo { font-size: 44px; margin-bottom: 24px; }
   .diff-group, .diff-group + hr { display: none; }
   .libbar { position: static; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 8px; border-radius: 14px; }
+  .lists-refresh { position: static; width: 100%; margin-top: 8px; }
 }
 
 /* Liderlik tablosu */
