@@ -79,7 +79,10 @@ export async function searchCatalog(question, text) {
       jsonpRetry(`https://api.deezer.com/search?q=${enc}&limit=25`),
       artistTopTracks(q).catch(() => []),
     ]);
-    items = [...(general.data || []).filter(t => (t.rank || 0) >= MIN_TRACK_RANK), ...byArtist].map(songItem);
+    // Çok az dinlenen şarkılar elenir; ama yazılan metin tam olarak bir sanatçının adıysa
+    // (ör. "rıza taner") Deezer'da puanı düşük olsa bile o sanatçının şarkıları gösterilir.
+    const wanted = normalize(q);
+    items = [...(general.data || []).filter(t => (t.rank || 0) >= MIN_TRACK_RANK || normalize(t.artist?.name) === wanted), ...byArtist].map(songItem);
   }
   if (items.length) cache.set(key, items); // boş (kota hatası olabilir) sonuç saklanmasın
   return items;
