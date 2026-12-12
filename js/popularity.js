@@ -1,6 +1,6 @@
 // Listendeki her şarkının Deezer popülerlik puanını bulur; zorluklar buna göre şarkı seçer
 // (Kolay en popüler beşte bir, İmkânsız en az bilinen beşte bir). Sonuçlar tarayıcıda saklanır.
-import { jsonp } from './catalog.js';
+import { jsonp, waitForUserSearch } from './catalog.js';
 import { normalize, cleanTitle } from './players.js';
 
 const KEY = 'ls.popularity';
@@ -73,6 +73,7 @@ export async function fetchPopularity(tracks, onProgress) {
   const worker = async () => {
     while (todo.length) {
       const t = todo.shift();
+      await waitForUserSearch();
       try {
         map[keyOf(t)] = await lookup(t);
       } catch {

@@ -10,6 +10,22 @@ const MIN_ARTIST_FANS = 10_000;
 const cache = new Map();
 let counter = 0;
 
+// Kullanıcı öneri ararken arka plandaki taramalar (popülerlik vb.) bu zamana kadar beklesin;
+// yoksa Deezer'ın istek sınırı dolar ve öneriler boş gelir.
+let holdUntil = 0;
+export const waitForUserSearch = async () => {
+  while (Date.now() < holdUntil) await new Promise(r => setTimeout(r, 300));
+};
+
+// Deezer kota hatası ({error}) verirse kısa bekleyip yeniden dener.
+async function jsonpRetry(url, tries = 3) {
+  for (let i = 0; ; i++) {
+    const data = await jsonp(url);
+    if (!data?.error || i >= tries - 1) return data;
+    await new Promise(r => setTimeout(r, 1200 * (i + 1)));
+  }
+}
+
 export function jsonp(url) {
   return new Promise((resolve, reject) => {
     const cb = `__deezer${++counter}`;
@@ -37,10 +53,10 @@ function songItem(t) {
 async function artistTopTracks(q) {
   const query = normalize(q);
   if (query.length < 2) return [];
-  const found = await jsonp(`https://api.deezer.com/search/artist?q=${encodeURIComponent(q)}&limit=5`);
+  const found = await jsonpRetry(`https://api.deezer.com/search/artist?q=${encodeURIComponent(q)}&limit=5`);
   const artist = (found.data || []).find(a => (a.nb_fan || 0) >= MIN_ARTIST_FANS && normalize(a.name).startsWith(query));
   if (!artist) return [];
-  const top = await jsonp(`https://api.deezer.com/artist/${artist.id}/top?limit=100`);
+  const top = await jsonpRetry(`https://api.deezer.com/artist/${artist.id}/top?limit=100`);
   return (top.data || []).map(t => ({ ...t, artist: t.artist || artist }));
 }
 
@@ -50,20 +66,21 @@ export async function searchCatalog(question, text) {
   const key = `${question}|${normalize(q)}`;
   if (cache.has(key)) return cache.get(key);
   const enc = encodeURIComponent(q);
+  holdUntil = Date.now() + 3000;
   let items;
   if (question === 'artist') {
-    const data = await jsonp(`https://api.deezer.com/search/artist?q=${enc}&limit=15`);
+    const data = await jsonpRetry(`https://api.deezer.com/search/artist?q=${enc}&limit=15`);
     items = (data.data || [])
       .filter(a => (a.nb_fan || 0) >= MIN_ARTIST_FANS)
       .map(a => ({ label: a.name, sub: '', value: a.name, search: normalize(a.name) }));
   } else {
     // Genel arama sanatçı adını da kapsar: "50 cent" yazınca 50 Cent'in şarkıları gelir.
     const [general, byArtist] = await Promise.all([
-      jsonp(`https://api.deezer.com/search?q=${enc}&limit=25`),
+      jsonpRetry(`https://api.deezer.com/search?q=${enc}&limit=25`),
       artistTopTracks(q).catch(() => []),
     ]);
     items = [...(general.data || []).filter(t => (t.rank || 0) >= MIN_TRACK_RANK), ...byArtist].map(songItem);
   }
-  cache.set(key, items);
+  if (items.length) cache.set(key, items); // boş (kota hatası olabilir) sonuç saklanmasın
   return items;
 }
