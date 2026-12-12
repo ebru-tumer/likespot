@@ -418,6 +418,11 @@ async function loadPlaylistList(p, interactive) {
   }
 }
 
+// Cevaplanmamış bir soru varsa true; liste seçimi değişince o soru yarıda kesilmez.
+function roundInProgress() {
+  return !!state.round && !state.round.done;
+}
+
 async function toggleSource(provider, id, checked, row) {
   const sel = sources.getSelection(provider).filter(x => x !== id);
   if (checked) sel.push(id);
@@ -437,7 +442,13 @@ async function toggleSource(provider, id, checked, row) {
     }
     sources.setSelection(provider, sel);
     if (selectionEmpty()) return stopForEmptySelection();
-    startGame(state.tracks, state.provider);
+    if (roundInProgress()) {
+      // Çalmakta olan soru bozulmasın; yeni seçim sonraki sorulardan itibaren geçerli olur.
+      useTracks(selectedTracks(state.provider, state.tracks));
+      refreshSimilar();
+    } else {
+      startGame(state.tracks, state.provider);
+    }
   } catch (err) {
     renderSources();
     showError('game-error', err);
@@ -496,7 +507,7 @@ async function toggleCharts(kind, id, checked, row) {
     if (!tracks.length) throw new Error('Bu tür ve dönem seçiminde şarkı bulunamadı.');
     charts.setSelection(sel);
     useTracks(tracks);
-    newRound();
+    if (!roundInProgress()) newRound();
   } catch (err) {
     renderSources();
     showError('game-error', err);
@@ -609,7 +620,7 @@ async function toggleGame(game, checked, row) {
       return showError('game-error', new Error('Oyun seçili değil. Oyunu başlatmak için en az bir oyun seçmelisiniz.'));
     }
     useTracks(await ost.loadSelectedTracks());
-    newRound();
+    if (!roundInProgress()) newRound();
     retryFailedGames();
   } catch (err) {
     renderSources();
