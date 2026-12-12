@@ -1,5 +1,6 @@
 // Liderlik tablosu: mod başına ayrı sıralama. Giriş yok; oyuncu bir takma ad seçer.
 // Sunucuya giden: takma ad + rastgele anonim kimlik + o moddaki toplam puan ve en iyi seri. Başka hiçbir şey gitmez.
+// Ayrıca her tur bitince anonim bir kayıt gider (şarkı, mod, bilindi mi, kaçıncı ipucu); oyuncu kimliği eklenmez.
 // Ağ hatası oyunu bozmaz: sessizce geçilir, sonraki turda tekrar denenir.
 import { LEADERBOARD_URL } from './config.js';
 
@@ -68,6 +69,16 @@ async function flush(keepalive = false) {
 function schedule() {
   if (timer) return;
   timer = setTimeout(() => flush(), GAP);
+}
+
+// Anonim tur geçmişi (site sahibi içindir). Kimlik/takma ad gönderilmez; hata olursa sessizce geçilir.
+export function logRound(mode, track, won, step, qtype, diff) {
+  if (!MODES[mode] || !LEADERBOARD_URL || !track) return;
+  api('/round', {
+    method: 'POST', keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode, title: track.name, artist: (track.artists || [])[0] || '', won: !!won, step, qtype, diff }),
+  }).catch(() => {});
 }
 
 // Tur bitince çağrılır. Demo tabloya girmez.

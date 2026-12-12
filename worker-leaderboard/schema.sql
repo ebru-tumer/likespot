@@ -9,3 +9,17 @@ CREATE TABLE IF NOT EXISTS scores (
   PRIMARY KEY (mode, pid)
 );
 CREATE INDEX IF NOT EXISTS scores_rank ON scores (mode, score DESC, updated ASC);
+
+-- Tur geçmişi: anonim. Hangi şarkı, hangi modda, bilindi mi, kaçıncı ipucunda. Oyuncu kimliği YOK.
+CREATE TABLE IF NOT EXISTS rounds (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  t INTEGER NOT NULL,
+  mode TEXT NOT NULL,
+  title TEXT NOT NULL,
+  artist TEXT NOT NULL,
+  won INTEGER NOT NULL,
+  step INTEGER NOT NULL,
+  qtype TEXT NOT NULL,
+  diff TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rounds_t ON rounds (t DESC);

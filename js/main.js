@@ -1369,7 +1369,10 @@ function finish(won) {
   const s = state.stats;
   s.played++;
   const earned = won ? points(settings.difficulty, r.step) : 0;
-  if (state.provider !== 'demo') board.record(state.provider, won, earned);
+  if (state.provider !== 'demo') {
+    board.record(state.provider, won, earned);
+    board.logRound(state.provider, r.track, won, r.step, r.qtype, settings.difficulty);
+  }
   if (won) {
     s.won++;
     s.streak++;

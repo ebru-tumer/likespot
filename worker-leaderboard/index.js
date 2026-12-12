@@ -1,8 +1,12 @@
 // LikeSpot liderlik tablosu (Cloudflare Worker + D1).
 //   GET  /board?mode=ost&pid=<rastgele kimlik>  -> ilk 20 + oyuncunun kendi sırası
 //   POST /score {mode, pid, name, score, best}  -> oyuncunun o moddaki toplamını günceller
-// Saklanan: takma ad, rastgele kimliğin SHA-256 özeti, puan, en iyi seri, zaman. Başka hiçbir şey (IP bile) saklanmaz.
+// Saklanan: takma ad, rastgele kimliğin SHA-256 özeti, puan, en iyi seri, zaman; ayrıca ANONİM tur geçmişi (şarkı, mod, sonuç). IP ya da kimlik saklanmaz.
+//   POST /round {mode, title, artist, won, step, qtype, diff} -> anonim tur geçmişi (oyuncu kimliği yok)
+//   GET  /admin  -> yönetici sayfası; GET /admin/data (Authorization: Bearer ADMIN_KEY) -> geçmiş özetleri
 // Not: istemci tarafı olduğu için tam hile koruması yoktur; kaba sınırlar vardır.
+
+import { ADMIN_HTML } from './admin-page.js';
 
 const ALLOWED_ORIGINS = ['https://ebru-tumer.github.io', 'http://127.0.0.1:5173', 'http://localhost:5173'];
 const MODES = ['spotify', 'youtube', 'playlist', 'both', 'ost', 'charts', 'gamequiz']; // demo bilerek yok
@@ -129,11 +133,66 @@ async function postScore(request, env, origin) {
   return json({ ok: true, score: newScore, best: newBest }, 200, origin);
 }
 
+
+const clean = (v, max) => typeof v === 'string'
+  ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
+  : '';
+
+async function postRound(request, env, origin) {
+  let b;
+  try { b = await request.json(); } catch { return json({ error: 'Geçersiz istek.' }, 400, origin); }
+  const title = clean(b?.title, 150), artist = clean(b?.artist, 150);
+  const qtype = clean(b?.qtype, 12), diff = clean(b?.diff, 12);
+  if (!MODES.includes(b?.mode) || !title) return json({ error: 'Geçersiz tur.' }, 400, origin);
+  if (!Number.isInteger(b.step) || b.step < 0 || b.step > 10) return json({ error: 'Geçersiz tur.' }, 400, origin);
+  await env.DB.prepare('INSERT INTO rounds (t, mode, title, artist, won, step, qtype, diff) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(Date.now(), b.mode, title, artist, b.won ? 1 : 0, b.step, qtype, diff).run();
+  // Eski kayıtları ara sıra temizle (180 günden eski).
+  if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM rounds WHERE t < ?').bind(Date.now() - 180 * 86400_000).run();
+  return json({ ok: true }, 200, origin);
+}
+
+function sameKey(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+async function adminData(request, url, env) {
+  const key = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.ADMIN_KEY || !sameKey(key, env.ADMIN_KEY)) return json({ error: 'Yetkisiz.' }, 401, '');
+  const days = Math.min(3650, Math.max(1, parseInt(url.searchParams.get('days'), 10) || 7));
+  const mode = url.searchParams.get('mode');
+  const since = Date.now() - days * 86400_000;
+  const where = MODES.includes(mode) ? 't >= ? AND mode = ?' : 't >= ?';
+  const args = MODES.includes(mode) ? [since, mode] : [since];
+  const q = (sql, extra = []) => env.DB.prepare(sql).bind(...args, ...extra).all().then(r => r.results);
+  const group = `SELECT title, artist, COUNT(*) AS n, SUM(won) AS won FROM rounds WHERE ${where} GROUP BY lower(title), lower(artist)`;
+  const [tot, top, hard, easy, recent] = await Promise.all([
+    env.DB.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(won), 0) AS won, COUNT(DISTINCT lower(title) || '|' || lower(artist)) AS songs FROM rounds WHERE ${where}`).bind(...args).first(),
+    q(`${group} ORDER BY n DESC, title LIMIT 30`),
+    q(`${group} HAVING n >= 3 ORDER BY CAST(won AS REAL) / n ASC, n DESC LIMIT 20`),
+    q(`${group} HAVING n >= 3 ORDER BY CAST(won AS REAL) / n DESC, n DESC LIMIT 20`),
+    q(`SELECT t, mode, title, artist, won, step FROM rounds WHERE ${where} ORDER BY t DESC LIMIT 100`),
+  ]);
+  return json({ ...tot, top, hard, easy, recent }, 200, '');
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+    // Yönetici sayfası: tarayıcıdan doğrudan açılır (Origin yok); veriler şifreyle korunur.
+    if (url.pathname === '/admin' && request.method === 'GET') {
+      return new Response(ADMIN_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+    }
+    if (url.pathname === '/admin/data' && request.method === 'GET') {
+      const aip = request.headers.get('CF-Connecting-IP') || 'x';
+      if (limited('a' + aip, 20, 60_000)) return json({ error: 'Çok fazla istek.' }, 429, '');
+      try { return await adminData(request, url, env); } catch { return json({ error: 'Sunucu hatası.' }, 500, ''); }
+    }
     // Tarayıcı dışı ya da başka siteden gelen istekleri reddet (CORS tek başına yazmayı engellemez).
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: 'İzin yok.' }, 403, origin);
     const ip = request.headers.get('CF-Connecting-IP') || 'x';
@@ -141,6 +200,10 @@ export default {
       if (url.pathname === '/board' && request.method === 'GET') {
         if (limited('g' + ip, 60, 60_000)) return json({ error: 'Çok fazla istek.' }, 429, origin);
         return await getBoard(url, env, origin);
+      }
+      if (url.pathname === '/round' && request.method === 'POST') {
+        if (limited('r' + ip, 90, 60_000)) return json({ error: 'Çok fazla istek.' }, 429, origin);
+        return await postRound(request, env, origin);
       }
       if (url.pathname === '/score' && request.method === 'POST') {
         if (limited('p' + ip, 30, 60_000)) return json({ error: 'Çok fazla istek.' }, 429, origin);
