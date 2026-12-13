@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS rounds (
   won INTEGER NOT NULL,
   step INTEGER NOT NULL,
   qtype TEXT NOT NULL,
-  diff TEXT NOT NULL
+  diff TEXT NOT NULL,
+  lists TEXT NOT NULL DEFAULT ''
 );
+-- Eski kurulum için (bir kez): ALTER TABLE rounds ADD COLUMN lists TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS rounds_t ON rounds (t DESC);

@@ -722,6 +722,7 @@ code {
 .reveal img { width: 84px; height: 84px; border: 2px solid var(--ink); border-radius: 10px; object-fit: cover; background: var(--surface-2); }
 .reveal-text { min-width: 0; }
 .reveal-text p { margin: 1px 0; font-size: 13px; }
+.reveal-lists { color: var(--accent, #1db954); }
 .verdict { font: 800 11px var(--display) !important; text-transform: uppercase; letter-spacing: 0.14em; }
 .verdict.ok { color: var(--accent-2); }
 .verdict.bad { color: var(--bad); }

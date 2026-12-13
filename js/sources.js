@@ -1,6 +1,7 @@
 // Hangi listelerden soru geleceği: beğenilen şarkılar ve/veya seçilen çalma listeleri.
 // Seçim ve çalma listelerinin şarkıları her hesap için ayrı ayrı tarayıcıda saklanır.
 import { loadCachedLibrary, mergeLibraries } from './library.js';
+import { normalize, cleanTitle } from './players.js';
 
 export const LIKED = 'liked';
 
@@ -75,4 +76,19 @@ export function tracksFor(provider) {
     if (part?.length) tracks = mergeLibraries(tracks, part);
   }
   return tracks;
+}
+
+// Bir şarkının hangi seçili listelerde olduğu (tur sonunda göstermek için). Aynı şarkı birkaç listede olabilir.
+const sameKey = t => `${normalize(cleanTitle(t.name))}|${normalize(t.artists[0])}`;
+export function listsOf(providers, track) {
+  const k = sameKey(track);
+  const out = [];
+  for (const p of providers) {
+    const names = new Map((getPlaylists(p) || []).map(l => [l.id, l.name]));
+    for (const id of getSelection(p)) {
+      const part = id === LIKED ? loadCachedLibrary(p)?.tracks : getPlaylistTracks(p, id);
+      if (part?.some(t => sameKey(t) === k)) out.push(id === LIKED ? 'Beğenilen şarkılar' : names.get(id) || 'Çalma listesi');
+    }
+  }
+  return [...new Set(out)];
 }

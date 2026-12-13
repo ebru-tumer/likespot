@@ -46,8 +46,8 @@ async function load(){
  const songRow=r=>[r.title,r.artist,r.n,r.won,pct(r.won,r.n)];
  const H=['Şarkı','Sanatçı','Kaç kez','Bilinen','Oran'];
  table('top',H,d.top.map(songRow));table('hard',H,d.hard.map(songRow));table('easy',H,d.easy.map(songRow));
- table('recent',['Saat','Mod','Şarkı','Sanatçı','Sonuç'],d.recent.map(r=>[
-  new Date(r.t).toLocaleString('tr'),MODES[r.mode]||r.mode,r.title,r.artist,
+ table('recent',['Saat','Mod','Şarkı','Sanatçı','Liste','Sonuç'],d.recent.map(r=>[
+  new Date(r.t).toLocaleString('tr'),MODES[r.mode]||r.mode,r.title,r.artist,r.lists||'-',
   r.won?{text:'Bildi ('+(r.step+1)+'. ipucu)',cls:'w'}:{text:'Bilemedi',cls:'l'}]));
 }
 $('f').onsubmit=e=>{e.preventDefault();key=$('k').value;load();};

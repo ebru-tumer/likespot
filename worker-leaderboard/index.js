@@ -143,10 +143,11 @@ async function postRound(request, env, origin) {
   try { b = await request.json(); } catch { return json({ error: 'Geçersiz istek.' }, 400, origin); }
   const title = clean(b?.title, 150), artist = clean(b?.artist, 150);
   const qtype = clean(b?.qtype, 12), diff = clean(b?.diff, 12);
+  const lists = (Array.isArray(b?.lists) ? b.lists.slice(0, 6) : []).map(x => clean(x, 80)).filter(Boolean).join(' | ');
   if (!MODES.includes(b?.mode) || !title) return json({ error: 'Geçersiz tur.' }, 400, origin);
   if (!Number.isInteger(b.step) || b.step < 0 || b.step > 10) return json({ error: 'Geçersiz tur.' }, 400, origin);
-  await env.DB.prepare('INSERT INTO rounds (t, mode, title, artist, won, step, qtype, diff) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(Date.now(), b.mode, title, artist, b.won ? 1 : 0, b.step, qtype, diff).run();
+  await env.DB.prepare('INSERT INTO rounds (t, mode, title, artist, won, step, qtype, diff, lists) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(Date.now(), b.mode, title, artist, b.won ? 1 : 0, b.step, qtype, diff, lists).run();
   // Eski kayıtları ara sıra temizle (180 günden eski).
   if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM rounds WHERE t < ?').bind(Date.now() - 180 * 86400_000).run();
   return json({ ok: true }, 200, origin);
@@ -174,7 +175,7 @@ async function adminData(request, url, env) {
     q(`${group} ORDER BY n DESC, title LIMIT 30`),
     q(`${group} HAVING n >= 3 ORDER BY CAST(won AS REAL) / n ASC, n DESC LIMIT 20`),
     q(`${group} HAVING n >= 3 ORDER BY CAST(won AS REAL) / n DESC, n DESC LIMIT 20`),
-    q(`SELECT t, mode, title, artist, won, step FROM rounds WHERE ${where} ORDER BY t DESC LIMIT 100`),
+    q(`SELECT t, mode, title, artist, won, step, lists FROM rounds WHERE ${where} ORDER BY t DESC LIMIT 100`),
   ]);
   return json({ ...tot, top, hard, easy, recent }, 200, '');
 }

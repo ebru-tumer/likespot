@@ -72,12 +72,12 @@ function schedule() {
 }
 
 // Anonim tur geçmişi (site sahibi içindir). Kimlik/takma ad gönderilmez; hata olursa sessizce geçilir.
-export function logRound(mode, track, won, step, qtype, diff) {
+export function logRound(mode, track, won, step, qtype, diff, lists = []) {
   if (!MODES[mode] || !LEADERBOARD_URL || !track) return;
   api('/round', {
     method: 'POST', keepalive: true,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode, title: track.name, artist: (track.artists || [])[0] || '', won: !!won, step, qtype, diff }),
+    body: JSON.stringify({ mode, title: track.name, artist: (track.artists || [])[0] || '', won: !!won, step, qtype, diff, lists }),
   }).catch(() => {});
 }
 

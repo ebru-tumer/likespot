@@ -1221,6 +1221,9 @@ function renderReveal() {
   $('reveal-title').textContent = quiz ? t.artists[0] : t.name;
   $('reveal-artist').textContent = quiz ? `Parça: ${t.name}` : t.artists.join(', ');
   $('reveal-album').textContent = [t.album, t.year, t.suggested ? 'önerilen şarkı' : ''].filter(Boolean).join(' · ');
+  const lists = roundLists(t);
+  $('reveal-lists').textContent = lists.length ? `Listen: ${lists.join(', ')}` : '';
+  $('reveal-lists').hidden = !lists.length;
   if (isOstLike(state.provider)) {
     // Oyun müziklerinde parçanın YouTube'daki aramasına gidilir (tam video için API kotası harcanmaz).
     const q = `${t.artists[0]} ${t.name} OST`;
@@ -1361,6 +1364,14 @@ function skipTo(step) {
   while (!r.done && r.step < step) advance({ skipped: true });
 }
 
+// Spotify / YouTube Music modlarında şarkının hangi listeden geldiği.
+function roundLists(track) {
+  const p = state.provider;
+  const ps = p === 'both' ? ['spotify', 'youtube'] : (p === 'spotify' || p === 'youtube') ? [p] : [];
+  if (!ps.length || track.suggested) return [];
+  try { return sources.listsOf(ps, track); } catch { return []; }
+}
+
 function finish(won) {
   const r = state.round;
   r.done = true;
@@ -1371,7 +1382,7 @@ function finish(won) {
   const earned = won ? points(settings.difficulty, r.step) : 0;
   if (state.provider !== 'demo') {
     board.record(state.provider, won, earned);
-    board.logRound(state.provider, r.track, won, r.step, r.qtype, settings.difficulty);
+    board.logRound(state.provider, r.track, won, r.step, r.qtype, settings.difficulty, roundLists(r.track));
   }
   if (won) {
     s.won++;
